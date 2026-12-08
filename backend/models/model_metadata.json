@@ -1,0 +1,78 @@
+{
+  "LDA": {
+    "file": "best_occupancy_model_lda.joblib",
+    "features": [
+      "S1_Temp",
+      "S2_Temp",
+      "S3_Temp",
+      "S4_Temp",
+      "S5_CO2",
+      "S5_CO2_Slope",
+      "S1_Sound",
+      "S2_Sound",
+      "S3_Sound",
+      "S4_Sound",
+      "S6_PIR",
+      "S7_PIR",
+      "S1_Light",
+      "S2_Light",
+      "S3_Light",
+      "S4_Light"
+    ],
+    "accuracy_cv": 97.2,
+    "macro_f1_cv": 0.926
+  },
+  "SVM": {
+    "file": "best_occupancy_model_svm_rbf.joblib",
+    "features": [
+      "S1_Temp",
+      "S2_Temp",
+      "S3_Temp",
+      "S4_Temp",
+      "S5_CO2",
+      "S5_CO2_Slope",
+      "S1_Sound",
+      "S2_Sound",
+      "S3_Sound",
+      "S4_Sound",
+      "S6_PIR",
+      "S7_PIR"
+    ],
+    "accuracy_cv": 89.81,
+    "macro_f1_cv": 0.641
+  },
+  "class_medians": {
+    "0": {
+      "temp": 25.29,
+      "light": 0.0,
+      "sound": 0.07,
+      "co2": 355.0,
+      "slope": 0.0,
+      "pir": false
+    },
+    "1": {
+      "temp": 25.92,
+      "light": 63.8,
+      "sound": 0.14,
+      "co2": 440.0,
+      "slope": 0.3,
+      "pir": false
+    },
+    "2": {
+      "temp": 26.0,
+      "light": 95.4,
+      "sound": 0.44,
+      "co2": 685.0,
+      "slope": 1.24,
+      "pir": true
+    },
+    "3": {
+      "temp": 26.22,
+      "light": 144.4,
+      "sound": 0.33,
+      "co2": 870.0,
+      "slope": 2.11,
+      "pir": true
+    }
+  }
+}

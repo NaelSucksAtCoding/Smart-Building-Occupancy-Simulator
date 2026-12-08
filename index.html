@@ -1,29 +1,19 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Building Occupancy Simulator | UCI 864 ML</title>
-    <!-- Tailwind CSS (lokal, tanpa internet). Class Tailwind apa pun langsung jalan, tidak perlu build. -->
+    <title>Occupancy Control — Building Energy Simulator</title>
     <script src="assets/js/tailwindcss.js"></script>
-    <!-- Font Inter (lokal, tanpa internet) -->
     <link href="assets/fonts/inter.css" rel="stylesheet">
-    
+
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        slate: {
-                            950: '#050914',
-                        },
-                        teal: {
-                            450: '#14b8a6',
-                        }
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -32,18 +22,19 @@
 
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #050914;
-            color: #e2e8f0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f5f5f3;
+            color: #18181b;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* Custom Range Slider Styling */
+        /* Clean Range Slider */
         input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
-            height: 6px;
+            height: 4px;
             border-radius: 999px;
-            background: #1e293b;
+            background: #e4e4e7;
             outline: none;
             transition: opacity 0.2s;
         }
@@ -51,85 +42,69 @@
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 18px;
-            height: 18px;
+            width: 15px;
+            height: 15px;
             border-radius: 50%;
-            background: #2dd4bf;
-            border: 2px solid #0f172a;
+            background: #18181b;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
             cursor: pointer;
-            box-shadow: 0 0 10px rgba(45, 212, 191, 0.5);
-            transition: transform 0.15s ease, background-color 0.15s ease;
+            transition: transform 0.12s ease, background-color 0.12s ease;
         }
 
         input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.15);
-            background: #5eead4;
+            transform: scale(1.12);
+            background: #0f766e;
         }
 
         input[type="range"]:disabled {
-            opacity: 0.35;
+            opacity: 0.4;
             cursor: not-allowed;
         }
 
         input[type="range"]:disabled::-webkit-slider-thumb {
-            background: #64748b;
+            background: #a1a1aa;
             box-shadow: none;
             cursor: not-allowed;
         }
 
         /* AC Airflow Animation */
         @keyframes acFlow {
-            0% {
-                stroke-dashoffset: 40;
-                opacity: 0;
-            }
-            30% {
-                opacity: 0.85;
-            }
-            100% {
-                stroke-dashoffset: 0;
-                opacity: 0;
-            }
+            0% { stroke-dashoffset: 36; opacity: 0; }
+            30% { opacity: 0.8; }
+            100% { stroke-dashoffset: 0; opacity: 0; }
         }
 
         .ac-wind-line {
-            stroke-dasharray: 12 28;
+            stroke-dasharray: 10 26;
             animation: acFlow var(--wind-speed, 2s) linear infinite;
         }
 
-        /* Sensor Pulse Animation */
+        /* Sensor Pulse */
         @keyframes sensorPulse {
-            0%, 100% {
-                transform: scale(1);
-                opacity: 0.9;
-            }
-            50% {
-                transform: scale(1.6);
-                opacity: 0;
-            }
+            0%, 100% { transform: scale(1); opacity: 0.65; }
+            50% { transform: scale(1.7); opacity: 0; }
         }
 
         .sensor-pulse {
             transform-box: fill-box;
             transform-origin: center;
-            animation: sensorPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            animation: sensorPulse 2.2s ease-in-out infinite;
         }
 
-        /* Smooth transitions for SVG elements */
         .svg-smooth {
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        /* Avatar pop-in animation */
         .avatar-group {
-            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
             transform-box: fill-box;
             transform-origin: bottom center;
         }
 
         .avatar-hidden {
             opacity: 0;
-            transform: translateY(14px) scale(0.92);
+            transform: translateY(10px) scale(0.95);
             pointer-events: none;
         }
 
@@ -138,167 +113,146 @@
             transform: translateY(0) scale(1);
         }
 
-        /* Custom subtle scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0b1120;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#050914] text-slate-200 selection:bg-teal-500/30 selection:text-teal-200">
+<body class="min-h-screen bg-[#f5f5f3] text-zinc-900">
 
-    <!-- Background Ambient Glow -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div class="absolute -top-40 -left-40 w-96 h-96 bg-teal-600/10 rounded-full blur-3xl"></div>
-        <div class="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl"></div>
-    </div>
-
-    <!-- Main Container -->
-    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-
-        <!-- 1. HEADER & MODEL SELECTION -->
-        <header class="bg-slate-900/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl">
-            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-                <!-- Brand & Title -->
-                <div class="flex items-start sm:items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-teal-500/20 shrink-0">
-                        <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Title & Dataset Meta -->
+            <div class="flex items-center justify-between lg:justify-start gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
                         </svg>
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                                Smart Building Occupancy Simulator
+                            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-zinc-900">
+                                Smart Building Occupancy Control
                             </h1>
-                            <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">
-                                Dataset UCI 864
+                            <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                UCI 864
+                            </span>
+                            <span id="apiStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                <span id="apiStatusDot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                                <span id="apiStatusText">Menghubungkan API...</span>
                             </span>
                         </div>
-                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-                            Simulasi Multi-Sensor Non-Intrusif & Kontrol Energi Otomatis
+                        <p class="text-xs text-zinc-500">
+                            Estimasi okupansi multi-sensor non-intrusif &amp; kontrol otomatis pencahayaan / HVAC
                         </p>
                     </div>
                 </div>
-
-                <!-- Model ML Selector Toggle -->
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-0 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800">
-                    <button id="btnModelLDA" onclick="setModel('LDA')" class="flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-teal-500/20 border border-teal-400/50 text-white shadow-sm">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs sm:text-sm font-semibold text-teal-300">LDA (16 Sensor - Dengan Cahaya)</span>
-                            <span id="dotLDA" class="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf]"></span>
-                        </div>
-                        <div class="text-[11px] text-slate-300 mt-0.5">Akurasi 97,20% | Macro-F1 0,926</div>
-                    </button>
-
-                    <button id="btnModelSVM" onclick="setModel('SVM')" class="flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-transparent border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs sm:text-sm font-semibold">SVM RBF (12 Sensor - Tanpa Cahaya)</span>
-                            <span id="dotSVM" class="w-2 h-2 rounded-full bg-slate-600"></span>
-                        </div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">Akurasi 89,81% | Macro-F1 0,641</div>
-                    </button>
-                </div>
             </div>
-        </header>
 
-        <!-- MAIN 3-PART RESPONSIVE GRID -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Segmented Model Switcher -->
+            <div class="inline-grid grid-cols-2 p-1 rounded-lg bg-zinc-100 border border-zinc-200 gap-1">
+                <button id="btnModelLDA" onclick="setModel('LDA')" class="text-left px-3 py-1.5 rounded-md transition-all bg-white text-zinc-900 shadow-sm border border-zinc-200/80">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold">LDA · 16 Sensor</span>
+                        <span id="dotLDA" class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 tabular-nums mt-0.5">Acc 97,20% · F1 0,926</div>
+                </button>
 
-            <!-- 2. PANEL INPUT PARAMETER SENSOR (KIRI) -->
-            <aside class="lg:col-span-4 xl:col-span-4 bg-slate-900/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-5">
-                
-                <!-- Preset Cepat -->
+                <button id="btnModelSVM" onclick="setModel('SVM')" class="text-left px-3 py-1.5 rounded-md transition-all bg-transparent text-zinc-500 hover:text-zinc-800 border border-transparent">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold">SVM RBF · 12 Sensor</span>
+                        <span id="dotSVM" class="w-1.5 h-1.5 rounded-full bg-zinc-300"></span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 tabular-nums mt-0.5">Tanpa Cahaya · Acc 89,81%</div>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT SIDEBAR: SENSOR INPUTS -->
+            <aside class="lg:col-span-4 bg-white border border-zinc-200 rounded-xl p-5 space-y-5">
+
+                <!-- Presets -->
                 <div>
                     <div class="flex items-center justify-between mb-2.5">
-                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Skenario Preset Cepat</h2>
-                        <span class="text-[11px] text-teal-400/80">Klik untuk uji cepat</span>
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Sampel Uji (UCI 864)</h2>
+                        <span class="text-[11px] text-zinc-400">Preset cepat</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="applyPreset(0)" id="preset-0" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-950/70 border border-slate-800 hover:border-teal-500/50 hover:bg-slate-800/80 text-slate-300 transition-all text-left flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
-                            <span>0 Orang (Kosong)</span>
+                        <button onclick="applyPreset(0)" id="preset-0" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-zinc-50 border border-zinc-200 hover:border-zinc-400 text-zinc-700 transition-colors text-left flex items-center justify-between">
+                            <span>0 Orang</span>
+                            <span class="text-[10px] text-zinc-400">Kosong</span>
                         </button>
-                        <button onclick="applyPreset(1)" id="preset-1" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-950/70 border border-slate-800 hover:border-teal-500/50 hover:bg-slate-800/80 text-slate-300 transition-all text-left flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                            <span>1 Orang (Kerja Tenang)</span>
+                        <button onclick="applyPreset(1)" id="preset-1" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-zinc-50 border border-zinc-200 hover:border-zinc-400 text-zinc-700 transition-colors text-left flex items-center justify-between">
+                            <span>1 Orang</span>
+                            <span class="text-[10px] text-zinc-400">Kerja</span>
                         </button>
-                        <button onclick="applyPreset(2)" id="preset-2" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-950/70 border border-slate-800 hover:border-teal-500/50 hover:bg-slate-800/80 text-slate-300 transition-all text-left flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
-                            <span>2 Orang (Diskusi)</span>
+                        <button onclick="applyPreset(2)" id="preset-2" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-zinc-50 border border-zinc-200 hover:border-zinc-400 text-zinc-700 transition-colors text-left flex items-center justify-between">
+                            <span>2 Orang</span>
+                            <span class="text-[10px] text-zinc-400">Diskusi</span>
                         </button>
-                        <button onclick="applyPreset(3)" id="preset-3" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-950/70 border border-slate-800 hover:border-teal-500/50 hover:bg-slate-800/80 text-slate-300 transition-all text-left flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-                            <span>3 Orang (Penuh / Rapat)</span>
+                        <button onclick="applyPreset(3)" id="preset-3" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-zinc-50 border border-zinc-200 hover:border-zinc-400 text-zinc-700 transition-colors text-left flex items-center justify-between">
+                            <span>3 Orang</span>
+                            <span class="text-[10px] text-zinc-400">Rapat</span>
                         </button>
                     </div>
                 </div>
 
-                <hr class="border-slate-800/80">
+                <hr class="border-zinc-100">
 
-                <!-- Sliders Sensor -->
+                <!-- Sensor Sliders -->
                 <div class="space-y-4">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Parameter Multi-Sensor</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Parameter Multi-Sensor</h2>
 
-                    <!-- Suhu / Temp -->
+                    <!-- Temp -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center text-xs">
-                            <label for="sliderTemp" class="font-medium text-slate-300 flex items-center gap-1.5">
-                                <span class="text-rose-400">🌡️</span> Suhu / Temp (S1–S4)
-                            </label>
-                            <span id="valTemp" class="font-mono font-semibold text-teal-300 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">24.9 °C</span>
+                            <label for="sliderTemp" class="font-medium text-zinc-700">Suhu Ruangan <span class="text-zinc-400 font-normal">(S1–S4)</span></label>
+                            <span id="valTemp" class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">25.3 °C</span>
                         </div>
-                        <input type="range" id="sliderTemp" min="23.0" max="28.0" step="0.1" value="24.9" class="w-full" oninput="updateSimulation()">
-                        <div class="flex justify-between text-[10px] text-slate-500">
-                            <span>23.0 °C</span>
-                            <span>25.5 °C</span>
-                            <span>28.0 °C</span>
+                        <input type="range" id="sliderTemp" min="23.0" max="28.0" step="0.1" value="25.3" class="w-full" oninput="updateSimulation()">
+                        <div class="flex justify-between text-[10px] text-zinc-400 font-mono">
+                            <span>23.0°C</span>
+                            <span>25.5°C</span>
+                            <span>28.0°C</span>
                         </div>
                     </div>
 
-                    <!-- Cahaya / Light -->
-                    <div id="lightControlContainer" class="space-y-1.5 p-2.5 -mx-2.5 rounded-xl transition-colors">
+                    <!-- Light -->
+                    <div id="lightControlContainer" class="space-y-1.5 p-2.5 -mx-2.5 rounded-lg transition-colors">
                         <div class="flex justify-between items-center text-xs">
-                            <label for="sliderLight" class="font-medium text-slate-300 flex items-center gap-1.5">
-                                <span class="text-amber-300">💡</span> Cahaya / Light (S1–S4)
-                            </label>
-                            <span id="valLight" class="font-mono font-semibold text-teal-300 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">0 Lux</span>
+                            <label for="sliderLight" class="font-medium text-zinc-700">Intensitas Cahaya <span class="text-zinc-400 font-normal">(S1–S4)</span></label>
+                            <span id="valLight" class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">0 Lux</span>
                         </div>
                         <input type="range" id="sliderLight" min="0" max="250" step="5" value="0" class="w-full" oninput="updateSimulation()">
-                        <div class="flex justify-between text-[10px] text-slate-500">
+                        <div class="flex justify-between text-[10px] text-zinc-400 font-mono">
                             <span>0 Lux</span>
                             <span>125 Lux</span>
                             <span>250 Lux</span>
                         </div>
-                        <!-- Disabled Notice for SVM RBF Mode -->
-                        <div id="lightDisabledNotice" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        <div id="lightDisabledNotice" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-md">
+                            <svg class="w-3.5 h-3.5 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span>Dinonaktifkan untuk deployment realistis</span>
+                            <span>Dinonaktifkan untuk deployment realistis (tanpa feedback loop lampu)</span>
                         </div>
                     </div>
 
-                    <!-- Suara / Sound -->
+                    <!-- Sound -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center text-xs">
-                            <label for="sliderSound" class="font-medium text-slate-300 flex items-center gap-1.5">
-                                <span class="text-indigo-400">🔊</span> Suara / Sound (S1–S4)
-                            </label>
-                            <span id="valSound" class="font-mono font-semibold text-teal-300 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">0.08</span>
+                            <label for="sliderSound" class="font-medium text-zinc-700">Tingkat Suara <span class="text-zinc-400 font-normal">(S1–S4)</span></label>
+                            <span id="valSound" class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">0.07</span>
                         </div>
-                        <input type="range" id="sliderSound" min="0.05" max="2.50" step="0.01" value="0.08" class="w-full" oninput="updateSimulation()">
-                        <div class="flex justify-between text-[10px] text-slate-500">
+                        <input type="range" id="sliderSound" min="0.05" max="2.50" step="0.01" value="0.07" class="w-full" oninput="updateSimulation()">
+                        <div class="flex justify-between text-[10px] text-zinc-400 font-mono">
                             <span>0.05 (Hening)</span>
                             <span>1.25</span>
                             <span>2.50 (Ramai)</span>
@@ -308,13 +262,11 @@
                     <!-- CO2 -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center text-xs">
-                            <label for="sliderCO2" class="font-medium text-slate-300 flex items-center gap-1.5">
-                                <span class="text-emerald-400">☁️</span> Konsentrasi CO₂ (S5)
-                            </label>
-                            <span id="valCO2" class="font-mono font-semibold text-teal-300 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">400 ppm</span>
+                            <label for="sliderCO2" class="font-medium text-zinc-700">Konsentrasi CO₂ <span class="text-zinc-400 font-normal">(S5)</span></label>
+                            <span id="valCO2" class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">355 ppm</span>
                         </div>
-                        <input type="range" id="sliderCO2" min="350" max="1500" step="10" value="400" class="w-full" oninput="updateSimulation()">
-                        <div class="flex justify-between text-[10px] text-slate-500">
+                        <input type="range" id="sliderCO2" min="350" max="1500" step="10" value="355" class="w-full" oninput="updateSimulation()">
+                        <div class="flex justify-between text-[10px] text-zinc-400 font-mono">
                             <span>350 ppm</span>
                             <span>900 ppm</span>
                             <span>1500 ppm</span>
@@ -324,381 +276,295 @@
                     <!-- CO2 Slope -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center text-xs">
-                            <label for="sliderSlope" class="font-medium text-slate-300 flex items-center gap-1.5">
-                                <span class="text-cyan-400">📈</span> Laju CO₂ / Slope (S5)
-                            </label>
-                            <span id="valSlope" class="font-mono font-semibold text-teal-300 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">0.00</span>
+                            <label for="sliderSlope" class="font-medium text-zinc-700">Laju CO₂ / Slope <span class="text-zinc-400 font-normal">(S5)</span></label>
+                            <span id="valSlope" class="font-mono text-xs font-semibold text-zinc-900 tabular-nums">0.0</span>
                         </div>
                         <input type="range" id="sliderSlope" min="-1.0" max="3.0" step="0.1" value="0.0" class="w-full" oninput="updateSimulation()">
-                        <div class="flex justify-between text-[10px] text-slate-500">
-                            <span>-1.0 (Turun)</span>
+                        <div class="flex justify-between text-[10px] text-zinc-400 font-mono">
+                            <span>-1.0</span>
                             <span>0.0 (Stabil)</span>
-                            <span>+3.0 (Naik Cepat)</span>
+                            <span>+3.0</span>
                         </div>
                     </div>
 
-                    <!-- PIR Toggle -->
-                    <div class="flex items-center justify-between pt-2 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                    <!-- PIR Switch -->
+                    <div class="flex items-center justify-between bg-zinc-50 p-3 rounded-lg border border-zinc-200">
                         <div>
-                            <div class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
-                                <span class="text-teal-400">🏃</span> Gerakan PIR (S6 & S7)
-                            </div>
-                            <div id="pirStatusText" class="text-[11px] text-slate-500 mt-0.5">Tidak ada gerakan terdeteksi</div>
+                            <div class="text-xs font-medium text-zinc-800">Sensor Gerak PIR <span class="text-zinc-400 font-normal">(S6 &amp; S7)</span></div>
+                            <div id="pirStatusText" class="text-[11px] text-zinc-500 mt-0.5">Tidak ada gerakan terdeteksi</div>
                         </div>
-                        <button id="btnPIR" onclick="togglePIR()" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-slate-900">
-                            <span id="pirKnob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"></span>
+                        <button id="btnPIR" onclick="togglePIR()" role="switch" aria-checked="false" class="relative inline-flex h-5 w-9 items-center rounded-full bg-zinc-300 transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2">
+                            <span id="pirKnob" class="inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform translate-x-1"></span>
                         </button>
                     </div>
                 </div>
 
-                <hr class="border-slate-800/80">
+                <hr class="border-zinc-100">
 
-                <!-- Confidence & Feature Contribution -->
-                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-2.5">
+                <!-- Model Confidence & Features -->
+                <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-300">Confidence Score Model</span>
-                        <span id="valConfidence" class="text-sm font-bold font-mono text-teal-400">98.4%</span>
+                        <span class="text-xs font-medium text-zinc-600">Confidence Score Model</span>
+                        <span id="valConfidence" class="text-sm font-semibold font-mono text-zinc-900 tabular-nums">100.0%</span>
                     </div>
-                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                        <div id="barConfidence" class="bg-gradient-to-r from-teal-400 to-cyan-400 h-1.5 rounded-full transition-all duration-300" style="width: 98.4%"></div>
+                    <div class="w-full bg-zinc-100 rounded-full h-1.5 overflow-hidden">
+                        <div id="barConfidence" class="bg-zinc-900 h-1.5 rounded-full transition-all duration-300" style="width: 100%"></div>
                     </div>
                     <div class="pt-1">
-                        <div class="text-[11px] font-medium text-slate-400 mb-1.5">Kontribusi Fitur Dominan:</div>
-                        <div id="featureContributions" class="flex flex-wrap gap-1.5">
-                            <!-- Filled dynamically by JS -->
-                        </div>
+                        <div class="text-[11px] text-zinc-500 mb-1.5">Kontribusi fitur dominan:</div>
+                        <div id="featureContributions" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
             </aside>
 
-            <!-- RIGHT AREA: VISUALIZATION + ENERGY DASHBOARD -->
-            <main class="lg:col-span-8 xl:col-span-8 space-y-5">
+            <!-- RIGHT AREA: ROOM SCHEMATIC + ACTUATORS + ENERGY -->
+            <main class="lg:col-span-8 space-y-5">
 
-                <!-- 3. VISUALISASI RUANGAN PINTAR INTERAKTIF (TENGAH / ATAS KANAN) -->
-                <section class="bg-slate-900/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <!-- Room Floorplan / Elevation Visualization -->
+                <section class="bg-white border border-zinc-200 rounded-xl p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <div>
-                            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
-                                Visualisasi Ruangan Pintar (Real-Time)
-                            </h2>
-                            <p class="text-xs text-slate-400">Respons otomatis aktuator pencahayaan & HVAC terhadap prediksi okupansi</p>
+                            <h2 class="text-sm font-semibold text-zinc-900">Simulasi Ruangan &amp; Aktuator</h2>
+                            <p class="text-xs text-zinc-500">Respons pencahayaan dan HVAC berdasarkan keluaran model prediksi</p>
                         </div>
-                        <div id="co2VentBadge" class="hidden items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-xs font-semibold animate-pulse">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                            </svg>
+                        <div id="co2VentBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
                             Ventilasi CO₂ Aktif
                         </div>
                     </div>
 
-                    <!-- Interactive SVG Room Container -->
-                    <div class="relative w-full rounded-xl overflow-hidden border border-slate-800 bg-[#070d1a] aspect-[16/10] sm:aspect-[16/9]">
-                        
-                        <!-- Overlay Status Badges (Top) -->
-                        <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg">
-                                    <span>👥</span>
-                                    <span id="badgeRoomOcc">0 Orang Terdeteksi</span>
-                                </div>
-                                <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg">
-                                    <span>💡</span>
-                                    <span id="badgeRoomLight">Lampu: MATI</span>
-                                </div>
-                                <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg">
-                                    <span>❄️</span>
-                                    <span id="badgeRoomAC">AC: STANDBY</span>
-                                </div>
+                    <div class="relative w-full rounded-lg overflow-hidden border border-zinc-200 bg-[#ecece8] aspect-[16/10] sm:aspect-[16/9]">
+                        <!-- Top Status Strip -->
+                        <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+                            <div class="px-2.5 py-1 rounded-md bg-white/90 backdrop-blur-sm border border-zinc-200 text-[11px] font-medium text-zinc-800 shadow-sm">
+                                <span id="badgeRoomOcc">0 Orang Terdeteksi</span>
+                            </div>
+                            <div class="px-2.5 py-1 rounded-md bg-white/90 backdrop-blur-sm border border-zinc-200 text-[11px] font-medium text-zinc-700 shadow-sm">
+                                <span id="badgeRoomLight">Lampu: MATI</span>
+                            </div>
+                            <div class="px-2.5 py-1 rounded-md bg-white/90 backdrop-blur-sm border border-zinc-200 text-[11px] font-medium text-zinc-700 shadow-sm">
+                                <span id="badgeRoomAC">AC: STANDBY</span>
                             </div>
                         </div>
 
-                        <!-- SVG Smart Office Room -->
+                        <!-- Architectural Light Room SVG -->
                         <svg id="smartRoomSVG" viewBox="0 0 900 500" class="w-full h-full block select-none" preserveAspectRatio="xMidYMid slice">
                             <defs>
-                                <!-- Wall & Floor Gradients -->
                                 <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#0f172a"/>
-                                    <stop offset="100%" stop-color="#1e293b"/>
+                                    <stop offset="0%" stop-color="#f8f8f6"/>
+                                    <stop offset="100%" stop-color="#ecece7"/>
                                 </linearGradient>
                                 <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#111827"/>
-                                    <stop offset="100%" stop-color="#090d16"/>
+                                    <stop offset="0%" stop-color="#dfdfd8"/>
+                                    <stop offset="100%" stop-color="#cfcfc6"/>
                                 </linearGradient>
-                                <!-- Lamp Cone Light Gradient -->
                                 <linearGradient id="lampGlowGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.55"/>
-                                    <stop offset="50%" stop-color="#fef08a" stop-opacity="0.18"/>
-                                    <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+                                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.30"/>
+                                    <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.10"/>
+                                    <stop offset="100%" stop-color="#fde68a" stop-opacity="0"/>
                                 </linearGradient>
-                                <!-- AC Cold Air Gradient -->
                                 <linearGradient id="acAirGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7"/>
-                                    <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+                                    <stop offset="0%" stop-color="#0284c7" stop-opacity="0.65"/>
+                                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
                                 </linearGradient>
-                                <!-- Window Night Sky -->
                                 <linearGradient id="windowGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#020617"/>
-                                    <stop offset="100%" stop-color="#0f172a"/>
+                                    <stop offset="0%" stop-color="#dbeafe"/>
+                                    <stop offset="100%" stop-color="#eff6ff"/>
                                 </linearGradient>
                             </defs>
 
                             <!-- Ceiling -->
-                            <polygon points="0,0 900,0 820,55 80,55" fill="#0b1120"/>
+                            <polygon points="0,0 900,0 820,55 80,55" fill="#e4e4df"/>
                             <!-- Back Wall -->
                             <rect x="80" y="55" width="740" height="285" fill="url(#wallGrad)"/>
-                            <!-- Left Side Wall -->
-                            <polygon points="0,0 80,55 80,340 0,430" fill="#0d1526"/>
-                            <!-- Right Side Wall -->
-                            <polygon points="900,0 820,55 820,340 900,430" fill="#0d1526"/>
+                            <!-- Side Walls -->
+                            <polygon points="0,0 80,55 80,340 0,430" fill="#e7e7e2"/>
+                            <polygon points="900,0 820,55 820,340 900,430" fill="#e7e7e2"/>
                             <!-- Floor -->
                             <polygon points="80,340 820,340 900,500 0,500" fill="url(#floorGrad)"/>
                             <!-- Baseboard -->
-                            <rect x="80" y="334" width="740" height="6" fill="#0f172a"/>
+                            <rect x="80" y="334" width="740" height="6" fill="#d4d4cc"/>
 
-                            <!-- Architectural Window on Back Wall -->
+                            <!-- Architectural Window -->
                             <g>
-                                <rect x="140" y="100" width="230" height="130" rx="6" fill="url(#windowGrad)" stroke="#334155" stroke-width="4"/>
-                                <line x1="255" y1="100" x2="255" y2="230" stroke="#334155" stroke-width="3"/>
-                                <line x1="140" y1="165" x2="370" y2="165" stroke="#334155" stroke-width="3"/>
-                                <!-- Subtle city skyline silhouettes -->
-                                <rect x="155" y="185" width="22" height="43" fill="#1e293b" opacity="0.7"/>
-                                <rect x="182" y="170" width="28" height="58" fill="#1e293b" opacity="0.6"/>
-                                <rect x="218" y="195" width="20" height="33" fill="#1e293b" opacity="0.7"/>
-                                <rect x="270" y="178" width="32" height="50" fill="#1e293b" opacity="0.6"/>
-                                <rect x="312" y="190" width="24" height="38" fill="#1e293b" opacity="0.7"/>
+                                <rect x="140" y="102" width="230" height="128" rx="4" fill="url(#windowGrad)" stroke="#a1a1aa" stroke-width="3"/>
+                                <line x1="255" y1="102" x2="255" y2="230" stroke="#a1a1aa" stroke-width="2.5"/>
+                                <line x1="140" y1="166" x2="370" y2="166" stroke="#a1a1aa" stroke-width="2.5"/>
+                                <rect x="155" y="185" width="22" height="43" fill="#cbd5e1" opacity="0.65"/>
+                                <rect x="182" y="170" width="28" height="58" fill="#cbd5e1" opacity="0.55"/>
+                                <rect x="218" y="195" width="20" height="33" fill="#cbd5e1" opacity="0.65"/>
+                                <rect x="270" y="178" width="32" height="50" fill="#cbd5e1" opacity="0.55"/>
+                                <rect x="312" y="190" width="24" height="38" fill="#cbd5e1" opacity="0.65"/>
                             </g>
 
-                            <!-- Wall Clock / Smart Display -->
-                            <g transform="translate(425, 115)">
-                                <rect x="0" y="0" width="90" height="42" rx="8" fill="#090d16" stroke="#334155" stroke-width="2"/>
-                                <text id="svgWallTemp" x="45" y="20" text-anchor="middle" fill="#2dd4bf" font-size="13" font-weight="700" font-family="Inter, monospace">24.9°C</text>
-                                <text id="svgWallCO2" x="45" y="34" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Inter, monospace">CO₂: 400 ppm</text>
+                            <!-- Wall Thermostat Display -->
+                            <g transform="translate(422, 118)">
+                                <rect x="0" y="0" width="96" height="44" rx="6" fill="#18181b" stroke="#52525b" stroke-width="1.5"/>
+                                <text id="svgWallTemp" x="48" y="20" text-anchor="middle" fill="#fafafa" font-size="13" font-weight="600" font-family="ui-monospace, monospace">25.3°C</text>
+                                <text id="svgWallCO2" x="48" y="35" text-anchor="middle" fill="#a1a1aa" font-size="9" font-family="ui-monospace, monospace">CO₂: 355 ppm</text>
                             </g>
 
-                            <!-- IoT Sensor Nodes (Top Corners) -->
-                            <!-- PIR Sensor (Left Corner) -->
-                            <g transform="translate(102, 76)">
-                                <circle id="pirPulseRing" cx="0" cy="0" r="10" fill="#2dd4bf" opacity="0" class="sensor-pulse"/>
-                                <rect x="-12" y="-8" width="24" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-                                <circle id="pirLed" cx="0" cy="0" r="3.5" fill="#475569" class="svg-smooth"/>
-                                <text x="0" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">PIR</text>
+                            <!-- PIR Sensor -->
+                            <g transform="translate(104, 78)">
+                                <circle id="pirPulseRing" cx="0" cy="0" r="10" fill="#0f766e" opacity="0" class="sensor-pulse"/>
+                                <rect x="-13" y="-8" width="26" height="16" rx="4" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.5"/>
+                                <circle id="pirLed" cx="0" cy="0" r="3.5" fill="#a1a1aa" class="svg-smooth"/>
+                                <text x="0" y="20" text-anchor="middle" fill="#71717a" font-size="9" font-weight="600">PIR</text>
                             </g>
 
-                            <!-- CO2 Sensor (Right Corner) -->
-                            <g transform="translate(795, 76)">
-                                <circle id="co2PulseRing" cx="0" cy="0" r="10" fill="#38bdf8" opacity="0.4" class="sensor-pulse"/>
-                                <rect x="-14" y="-8" width="28" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-                                <circle id="co2Led" cx="0" cy="0" r="3.5" fill="#2dd4bf" class="svg-smooth"/>
-                                <text x="0" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">CO₂</text>
+                            <!-- CO2 Sensor -->
+                            <g transform="translate(794, 78)">
+                                <circle id="co2PulseRing" cx="0" cy="0" r="10" fill="#0284c7" opacity="0.35" class="sensor-pulse"/>
+                                <rect x="-14" y="-8" width="28" height="16" rx="4" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.5"/>
+                                <circle id="co2Led" cx="0" cy="0" r="3.5" fill="#0f766e" class="svg-smooth"/>
+                                <text x="0" y="20" text-anchor="middle" fill="#71717a" font-size="9" font-weight="600">CO₂</text>
                             </g>
 
-                            <!-- SPLIT AC UNIT (Right Back Wall) -->
-                            <g id="acUnit" transform="translate(575, 95)">
-                                <!-- AC Body -->
-                                <rect x="0" y="0" width="175" height="46" rx="8" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
-                                <rect x="6" y="32" width="163" height="8" rx="3" fill="#334155"/>
-                                <!-- AC Digital Display -->
-                                <rect x="132" y="10" width="32" height="15" rx="3" fill="#0f172a"/>
-                                <text id="svgAcTemp" x="148" y="21" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700" font-family="monospace">OFF</text>
-                                <!-- AC Status LED -->
-                                <circle id="svgAcLed" cx="18" cy="17" r="3" fill="#64748b" class="svg-smooth"/>
-                                
-                                <!-- AC Airflow Waves -->
+                            <!-- Split AC Unit -->
+                            <g id="acUnit" transform="translate(575, 96)">
+                                <rect x="0" y="0" width="175" height="44" rx="6" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.5"/>
+                                <rect x="8" y="31" width="159" height="7" rx="2" fill="#e4e4e7"/>
+                                <rect x="132" y="9" width="33" height="15" rx="3" fill="#18181b"/>
+                                <text id="svgAcTemp" x="148.5" y="20" text-anchor="middle" fill="#71717a" font-size="9" font-weight="700" font-family="ui-monospace, monospace">OFF</text>
+                                <circle id="svgAcLed" cx="18" cy="17" r="3" fill="#a1a1aa" class="svg-smooth"/>
+
                                 <g id="acAirflowGroup" opacity="0" class="svg-smooth">
-                                    <path d="M 30 44 Q 20 85 5 125" fill="none" stroke="url(#acAirGrad)" stroke-width="3" stroke-linecap="round" class="ac-wind-line"/>
-                                    <path d="M 65 44 Q 55 90 40 135" fill="none" stroke="url(#acAirGrad)" stroke-width="3" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.3s;"/>
-                                    <path d="M 100 44 Q 95 95 85 140" fill="none" stroke="url(#acAirGrad)" stroke-width="3" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.6s;"/>
-                                    <path d="M 135 44 Q 140 90 145 130" fill="none" stroke="url(#acAirGrad)" stroke-width="3" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.15s;"/>
+                                    <path d="M 30 42 Q 20 85 5 125" fill="none" stroke="url(#acAirGrad)" stroke-width="2.5" stroke-linecap="round" class="ac-wind-line"/>
+                                    <path d="M 65 42 Q 55 90 40 135" fill="none" stroke="url(#acAirGrad)" stroke-width="2.5" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.3s;"/>
+                                    <path d="M 100 42 Q 95 95 85 140" fill="none" stroke="url(#acAirGrad)" stroke-width="2.5" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.6s;"/>
+                                    <path d="M 135 42 Q 140 90 145 130" fill="none" stroke="url(#acAirGrad)" stroke-width="2.5" stroke-linecap="round" class="ac-wind-line" style="animation-delay: 0.15s;"/>
                                 </g>
                             </g>
 
-                            <!-- CEILING LAMPS (2 Hanging Lamps) -->
-                            <!-- Lamp 1 (Left-Center) -->
+                            <!-- Ceiling Lamps -->
                             <g id="lamp1">
-                                <line x1="290" y1="0" x2="290" y2="52" stroke="#475569" stroke-width="3"/>
-                                <path d="M 262 66 L 318 66 L 308 50 L 272 50 Z" fill="#334155" stroke="#475569" stroke-width="1.5"/>
-                                <ellipse id="lamp1Bulb" cx="290" cy="67" rx="18" ry="5" fill="#475569" class="svg-smooth"/>
-                                <!-- Light Cone 1 -->
-                                <polygon id="lamp1Cone" points="266,68 314,68 450,430 130,430" fill="url(#lampGlowGrad)" opacity="0" class="svg-smooth pointer-events-none"/>
+                                <line x1="290" y1="0" x2="290" y2="50" stroke="#71717a" stroke-width="2.5"/>
+                                <path d="M 264 64 L 316 64 L 306 49 L 274 49 Z" fill="#27272a"/>
+                                <ellipse id="lamp1Bulb" cx="290" cy="65" rx="16" ry="4" fill="#a1a1aa" class="svg-smooth"/>
+                                <polygon id="lamp1Cone" points="268,66 312,66 445,430 135,430" fill="url(#lampGlowGrad)" opacity="0" class="svg-smooth pointer-events-none"/>
                             </g>
 
-                            <!-- Lamp 2 (Right-Center) -->
                             <g id="lamp2">
-                                <line x1="610" y1="0" x2="610" y2="52" stroke="#475569" stroke-width="3"/>
-                                <path d="M 582 66 L 638 66 L 628 50 L 592 50 Z" fill="#334155" stroke="#475569" stroke-width="1.5"/>
-                                <ellipse id="lamp2Bulb" cx="610" cy="67" rx="18" ry="5" fill="#475569" class="svg-smooth"/>
-                                <!-- Light Cone 2 -->
-                                <polygon id="lamp2Cone" points="586,68 634,68 770,430 450,430" fill="url(#lampGlowGrad)" opacity="0" class="svg-smooth pointer-events-none"/>
+                                <line x1="610" y1="0" x2="610" y2="50" stroke="#71717a" stroke-width="2.5"/>
+                                <path d="M 584 64 L 636 64 L 626 49 L 594 49 Z" fill="#27272a"/>
+                                <ellipse id="lamp2Bulb" cx="610" cy="65" rx="16" ry="4" fill="#a1a1aa" class="svg-smooth"/>
+                                <polygon id="lamp2Cone" points="588,66 632,66 765,430 455,430" fill="url(#lampGlowGrad)" opacity="0" class="svg-smooth pointer-events-none"/>
                             </g>
 
-                            <!-- 3 WORKSTATIONS & HUMAN AVATARS -->
-                            
-                            <!-- WORKSTATION 1 (Left) -->
+                            <!-- Workstation 1 -->
                             <g transform="translate(150, 290)">
-                                <!-- Chair Back -->
-                                <rect x="42" y="12" width="46" height="44" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-                                
-                                <!-- Avatar 1 -->
+                                <rect x="42" y="14" width="46" height="44" rx="8" fill="#d4d4d8" stroke="#a1a1aa" stroke-width="1.5"/>
                                 <g id="avatar1" class="avatar-group avatar-hidden">
-                                    <!-- Shoulders / Torso -->
-                                    <path d="M 35 68 C 35 45, 95 45, 95 68 L 95 85 L 35 85 Z" fill="#14b8a6"/>
-                                    <!-- Head -->
-                                    <circle cx="65" cy="24" r="16" fill="#fcd34d"/>
-                                    <!-- Hair -->
-                                    <path d="M 49 22 C 49 8, 81 8, 81 22 C 77 15, 53 15, 49 22 Z" fill="#0f172a"/>
+                                    <path d="M 35 68 C 35 46, 95 46, 95 68 L 95 85 L 35 85 Z" fill="#0f766e"/>
+                                    <circle cx="65" cy="24" r="15" fill="#d6b497"/>
+                                    <path d="M 50 22 C 50 9, 80 9, 80 22 C 76 15, 54 15, 50 22 Z" fill="#27272a"/>
                                 </g>
-
-                                <!-- Desk -->
-                                <rect x="0" y="72" width="135" height="10" rx="3" fill="#334155"/>
-                                <rect x="10" y="82" width="8" height="65" fill="#1e293b"/>
-                                <rect x="117" y="82" width="8" height="65" fill="#1e293b"/>
-                                <!-- Laptop -->
-                                <polygon points="45,72 90,72 84,52 51,52" fill="#475569"/>
-                                <polygon id="screen1" points="53,54 82,54 87,70 48,70" fill="#1e293b" class="svg-smooth"/>
+                                <rect x="0" y="72" width="135" height="9" rx="2" fill="#a88b6c"/>
+                                <rect x="10" y="81" width="7" height="65" fill="#52525b"/>
+                                <rect x="118" y="81" width="7" height="65" fill="#52525b"/>
+                                <polygon points="46,72 89,72 83,53 52,53" fill="#52525b"/>
+                                <polygon id="screen1" points="54,55 81,55 86,70 49,70" fill="#27272a" class="svg-smooth"/>
                             </g>
 
-                            <!-- WORKSTATION 2 (Center) -->
+                            <!-- Workstation 2 -->
                             <g transform="translate(382, 290)">
-                                <!-- Chair Back -->
-                                <rect x="42" y="12" width="46" height="44" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-                                
-                                <!-- Avatar 2 -->
+                                <rect x="42" y="14" width="46" height="44" rx="8" fill="#d4d4d8" stroke="#a1a1aa" stroke-width="1.5"/>
                                 <g id="avatar2" class="avatar-group avatar-hidden">
-                                    <!-- Shoulders / Torso -->
-                                    <path d="M 35 68 C 35 45, 95 45, 95 68 L 95 85 L 35 85 Z" fill="#38bdf8"/>
-                                    <!-- Head -->
-                                    <circle cx="65" cy="24" r="16" fill="#fdba74"/>
-                                    <!-- Hair -->
-                                    <path d="M 49 23 C 49 6, 81 6, 81 23 C 76 14, 54 14, 49 23 Z" fill="#1e293b"/>
+                                    <path d="M 35 68 C 35 46, 95 46, 95 68 L 95 85 L 35 85 Z" fill="#334155"/>
+                                    <circle cx="65" cy="24" r="15" fill="#e2c2a4"/>
+                                    <path d="M 50 23 C 50 7, 80 7, 80 23 C 75 15, 55 15, 50 23 Z" fill="#3f3f46"/>
                                 </g>
-
-                                <!-- Desk -->
-                                <rect x="0" y="72" width="135" height="10" rx="3" fill="#334155"/>
-                                <rect x="10" y="82" width="8" height="65" fill="#1e293b"/>
-                                <rect x="117" y="82" width="8" height="65" fill="#1e293b"/>
-                                <!-- Laptop -->
-                                <polygon points="45,72 90,72 84,52 51,52" fill="#475569"/>
-                                <polygon id="screen2" points="53,54 82,54 87,70 48,70" fill="#1e293b" class="svg-smooth"/>
+                                <rect x="0" y="72" width="135" height="9" rx="2" fill="#a88b6c"/>
+                                <rect x="10" y="81" width="7" height="65" fill="#52525b"/>
+                                <rect x="118" y="81" width="7" height="65" fill="#52525b"/>
+                                <polygon points="46,72 89,72 83,53 52,53" fill="#52525b"/>
+                                <polygon id="screen2" points="54,55 81,55 86,70 49,70" fill="#27272a" class="svg-smooth"/>
                             </g>
 
-                            <!-- WORKSTATION 3 (Right) -->
+                            <!-- Workstation 3 -->
                             <g transform="translate(614, 290)">
-                                <!-- Chair Back -->
-                                <rect x="42" y="12" width="46" height="44" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-                                
-                                <!-- Avatar 3 -->
+                                <rect x="42" y="14" width="46" height="44" rx="8" fill="#d4d4d8" stroke="#a1a1aa" stroke-width="1.5"/>
                                 <g id="avatar3" class="avatar-group avatar-hidden">
-                                    <!-- Shoulders / Torso -->
-                                    <path d="M 35 68 C 35 45, 95 45, 95 68 L 95 85 L 35 85 Z" fill="#818cf8"/>
-                                    <!-- Head -->
-                                    <circle cx="65" cy="24" r="16" fill="#fde68a"/>
-                                    <!-- Hair -->
-                                    <path d="M 49 22 C 49 9, 81 9, 81 22 C 78 16, 52 16, 49 22 Z" fill="#334155"/>
+                                    <path d="M 35 68 C 35 46, 95 46, 95 68 L 95 85 L 35 85 Z" fill="#b45309"/>
+                                    <circle cx="65" cy="24" r="15" fill="#c9a585"/>
+                                    <path d="M 50 22 C 50 10, 80 10, 80 22 C 77 16, 53 16, 50 22 Z" fill="#18181b"/>
                                 </g>
-
-                                <!-- Desk -->
-                                <rect x="0" y="72" width="135" height="10" rx="3" fill="#334155"/>
-                                <rect x="10" y="82" width="8" height="65" fill="#1e293b"/>
-                                <rect x="117" y="82" width="8" height="65" fill="#1e293b"/>
-                                <!-- Laptop -->
-                                <polygon points="45,72 90,72 84,52 51,52" fill="#475569"/>
-                                <polygon id="screen3" points="53,54 82,54 87,70 48,70" fill="#1e293b" class="svg-smooth"/>
+                                <rect x="0" y="72" width="135" height="9" rx="2" fill="#a88b6c"/>
+                                <rect x="10" y="81" width="7" height="65" fill="#52525b"/>
+                                <rect x="118" y="81" width="7" height="65" fill="#52525b"/>
+                                <polygon points="46,72 89,72 83,53 52,53" fill="#52525b"/>
+                                <polygon id="screen3" points="54,55 81,55 86,70 49,70" fill="#27272a" class="svg-smooth"/>
                             </g>
 
-                            <!-- Ambient Darkness Overlay (controlled by light level) -->
-                            <rect id="roomDarknessOverlay" x="0" y="0" width="900" height="500" fill="#020617" opacity="0.62" class="svg-smooth pointer-events-none"/>
+                            <!-- Ambient Dimming Overlay -->
+                            <rect id="roomDarknessOverlay" x="0" y="0" width="900" height="500" fill="#18181b" opacity="0.34" class="svg-smooth pointer-events-none"/>
                         </svg>
                     </div>
                 </section>
 
-                <!-- 4. PANEL STATUS AKTUATOR & SIMULASI EFISIENSI ENERGI (KANAN / BAWAH) -->
-                <section class="space-y-4">
-                    
-                    <!-- Main Prediction Card + 3 Actuator Cards -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        
-                        <!-- Kartu Hasil Prediksi Utama -->
-                        <div id="cardPrediction" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg transition-all duration-300 flex flex-col justify-between">
-                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Prediksi Okupansi</div>
-                            <div class="my-2 flex items-baseline gap-2">
-                                <span id="predCountText" class="text-3xl font-extrabold text-slate-200">0 Orang</span>
-                            </div>
-                            <div id="predStatusPill" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 w-fit">
-                                <span id="predStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                                <span id="predStatusLabel">Ruangan Kosong</span>
-                            </div>
+                <!-- ACTUATOR KPI CARDS -->
+                <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- Prediction -->
+                    <div id="cardPrediction" class="bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between transition-colors">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Prediksi Okupansi</div>
+                        <div class="my-2">
+                            <span id="predCountText" class="text-2xl font-bold text-zinc-900 tabular-nums">0 Orang</span>
                         </div>
-
-                        <!-- Aktuator 1: Pencahayaan -->
-                        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pencahayaan</span>
-                                <span class="text-lg">💡</span>
-                            </div>
-                            <div id="actLightVal" class="text-xl font-bold text-slate-300 my-2">MATI</div>
-                            <div id="actLightSub" class="text-xs text-slate-500">Mode hemat daya aktif</div>
-                        </div>
-
-                        <!-- Aktuator 2: HVAC / AC -->
-                        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">HVAC / AC</span>
-                                <span class="text-lg">❄️</span>
-                            </div>
-                            <div id="actAcVal" class="text-xl font-bold text-slate-300 my-2">STANDBY</div>
-                            <div id="actAcSub" class="text-xs text-slate-500">Kompresor nonaktif</div>
-                        </div>
-
-                        <!-- Aktuator 3: Konsumsi Daya -->
-                        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Konsumsi Daya</span>
-                                <span class="text-lg">⚡</span>
-                            </div>
-                            <div id="actPowerVal" class="text-xl font-bold text-teal-400 my-2">0,2 kW</div>
-                            <div id="actPowerSub" class="text-xs text-slate-500">Daya standby minimum</div>
+                        <div id="predStatusPill" class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 w-fit">
+                            <span id="predStatusDot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                            <span id="predStatusLabel">Ruangan Kosong</span>
                         </div>
                     </div>
 
-                    <!-- Indikator Penghematan Energi Real-Time & Benchmark -->
-                    <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-4">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-bold text-white">Indikator Efisiensi Energi Real-Time</h3>
-                                <p class="text-xs text-slate-400">Perbandingan beban daya saat ini terhadap kondisi Selalu ON (2,9 kW)</p>
-                            </div>
-                            <div class="flex items-center gap-2 bg-teal-500/15 border border-teal-500/30 px-3.5 py-1.5 rounded-xl w-fit">
-                                <span class="text-xs text-teal-200 font-medium">Hemat Saat Ini:</span>
-                                <span id="energySavePct" class="text-base font-extrabold font-mono text-teal-400">93,1%</span>
-                            </div>
-                        </div>
+                    <!-- Lighting -->
+                    <div class="bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Pencahayaan</div>
+                        <div id="actLightVal" class="text-xl font-bold text-zinc-900 my-2">MATI</div>
+                        <div id="actLightSub" class="text-xs text-zinc-500">Mode hemat daya aktif</div>
+                    </div>
 
-                        <!-- Progress Bar Daya -->
-                        <div class="space-y-1.5">
-                            <div class="flex justify-between text-xs font-mono">
-                                <span class="text-slate-300">Beban Aktif: <strong id="barPowerLabel" class="text-teal-300">0,2 kW</strong></span>
-                                <span class="text-slate-500">Kapasitas Penuh: 2,9 kW</span>
-                            </div>
-                            <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
-                                <div id="powerProgressBar" class="h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 transition-all duration-500" style="width: 6.9%"></div>
-                            </div>
-                        </div>
+                    <!-- HVAC -->
+                    <div class="bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">HVAC / AC</div>
+                        <div id="actAcVal" class="text-xl font-bold text-zinc-900 my-2">STANDBY</div>
+                        <div id="actAcSub" class="text-xs text-zinc-500">Kompresor nonaktif</div>
+                    </div>
 
-                        <!-- Benchmark Riset -->
-                        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 flex items-start gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                                </svg>
-                            </div>
-                            <div class="text-xs leading-relaxed text-slate-300">
-                                <span class="font-semibold text-cyan-300">Benchmark Hasil Riset (Dataset UCI 864):</span>
-                                Kontrol ML hemat <strong class="text-white">61,3%</strong> vs Jadwal Tetap (07–19) &amp; <strong class="text-white">81,0%</strong> vs Selalu ON (24 Jam).
-                            </div>
+                    <!-- Power -->
+                    <div class="bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Konsumsi Daya</div>
+                        <div id="actPowerVal" class="text-xl font-bold text-emerald-700 font-mono tabular-nums my-2">0,2 kW</div>
+                        <div id="actPowerSub" class="text-xs text-zinc-500">Daya standby minimum</div>
+                    </div>
+                </section>
+
+                <!-- ENERGY EFFICIENCY PANEL -->
+                <section class="bg-white border border-zinc-200 rounded-xl p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-semibold text-zinc-900">Efisiensi Energi Real-Time</h3>
+                            <p class="text-xs text-zinc-500">Perbandingan beban aktif terhadap kondisi Selalu ON (2,9 kW)</p>
+                        </div>
+                        <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg w-fit">
+                            <span class="text-xs text-emerald-800 font-medium">Hemat Saat Ini:</span>
+                            <span id="energySavePct" class="text-sm font-bold font-mono text-emerald-700 tabular-nums">93,1%</span>
                         </div>
                     </div>
 
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono tabular-nums">
+                            <span class="text-zinc-700">Beban Aktif: <strong id="barPowerLabel" class="text-zinc-900">0,2 kW</strong></span>
+                            <span class="text-zinc-400">Kapasitas Penuh: 2,9 kW</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-zinc-100 rounded-full overflow-hidden border border-zinc-200">
+                            <div id="powerProgressBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 6.9%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-lg p-3 text-xs leading-relaxed text-zinc-600">
+                        <strong class="text-zinc-900">Ringkasan Simulasi Dataset UCI 864 (10-Fold CV):</strong>
+                        Kontrol berbasis prediksi ML menghemat <strong class="text-zinc-900">61,3%</strong> dibanding Jadwal Tetap (07.00–19.00) dan <strong class="text-zinc-900">81,0%</strong> dibanding Selalu ON (24 jam).
+                    </div>
                 </section>
             </main>
         </div>
@@ -706,11 +572,15 @@
 
     <!-- APPLICATION LOGIC -->
     <script>
-        // Application State
-        let currentModel = 'LDA'; // 'LDA' (16 sensors) or 'SVM' (12 sensors, no light)
-        let pirActive = false;
+        const urlParams = new URLSearchParams(window.location.search);
+        const API_BASE_URL = (urlParams.get('api') || 'http://127.0.0.1:5001').replace(/\/$/, '');
 
-        // DOM References
+        let currentModel = 'LDA';
+        let pirActive = false;
+        let activePresetLevel = 0;
+        let debounceTimer = null;
+        let activeRequestId = 0;
+
         const sliderTemp = document.getElementById('sliderTemp');
         const sliderLight = document.getElementById('sliderLight');
         const sliderSound = document.getElementById('sliderSound');
@@ -723,15 +593,69 @@
         const valCO2 = document.getElementById('valCO2');
         const valSlope = document.getElementById('valSlope');
 
-        // Presets Configuration (calibrated to UCI 864 patterns)
+        // Sampel representatif asli dataset UCI 864 (disepakati kedua model LDA & SVM RBF)
         const PRESETS = {
-            0: { temp: 24.6, light: 0,   sound: 0.07, co2: 390,  slope: -0.2, pir: false },
-            1: { temp: 25.3, light: 115, sound: 0.35, co2: 560,  slope: 0.4,  pir: true  },
-            2: { temp: 26.1, light: 165, sound: 1.05, co2: 860,  slope: 1.2,  pir: true  },
-            3: { temp: 27.1, light: 225, sound: 1.85, co2: 1280, slope: 2.3,  pir: true  }
+            0: {
+                temp: 25.3, light: 0, sound: 0.07, co2: 355, slope: 0.0, pir: false,
+                sensors: {
+                    S1_Temp: 25.31, S2_Temp: 25.31, S3_Temp: 24.88, S4_Temp: 25.69,
+                    S5_CO2: 355, S5_CO2_Slope: 0.0,
+                    S1_Sound: 0.07, S2_Sound: 0.05, S3_Sound: 0.06, S4_Sound: 0.09,
+                    S6_PIR: 0, S7_PIR: 0,
+                    S1_Light: 0, S2_Light: 0, S3_Light: 0, S4_Light: 0
+                }
+            },
+            1: {
+                temp: 25.9, light: 65, sound: 0.14, co2: 570, slope: -0.4, pir: false,
+                sensors: {
+                    S1_Temp: 25.94, S2_Temp: 25.81, S3_Temp: 25.63, S4_Temp: 26.25,
+                    S5_CO2: 570, S5_CO2_Slope: -0.41,
+                    S1_Sound: 0.30, S2_Sound: 0.10, S3_Sound: 0.10, S4_Sound: 0.08,
+                    S6_PIR: 0, S7_PIR: 0,
+                    S1_Light: 120, S2_Light: 33, S3_Light: 68, S4_Light: 43
+                }
+            },
+            2: {
+                temp: 26.0, light: 85, sound: 0.38, co2: 630, slope: 2.2, pir: false,
+                sensors: {
+                    S1_Temp: 26.13, S2_Temp: 25.81, S3_Temp: 25.63, S4_Temp: 26.31,
+                    S5_CO2: 630, S5_CO2_Slope: 2.20,
+                    S1_Sound: 0.69, S2_Sound: 0.49, S3_Sound: 0.08, S4_Sound: 0.24,
+                    S6_PIR: 0, S7_PIR: 0,
+                    S1_Light: 118, S2_Light: 24, S3_Light: 192, S4_Light: 14
+                }
+            },
+            3: {
+                temp: 26.2, light: 145, sound: 0.29, co2: 1050, slope: 2.1, pir: true,
+                sensors: {
+                    S1_Temp: 26.25, S2_Temp: 26.38, S3_Temp: 25.94, S4_Temp: 26.38,
+                    S5_CO2: 1050, S5_CO2_Slope: 2.12,
+                    S1_Sound: 0.37, S2_Sound: 0.21, S3_Sound: 0.45, S4_Sound: 0.11,
+                    S6_PIR: 1, S7_PIR: 1,
+                    S1_Light: 150, S2_Light: 235, S3_Light: 187, S4_Light: 10
+                }
+            }
         };
 
-        // Switch ML Model Mode
+        function setApiBadge(state, label) {
+            const badge = document.getElementById('apiStatusBadge');
+            const dot = document.getElementById('apiStatusDot');
+            const text = document.getElementById('apiStatusText');
+            if (!badge || !dot || !text) return;
+
+            text.textContent = label;
+            if (state === 'live') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+            } else if (state === 'fallback') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded bg-amber-50 text-amber-800 border border-amber-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded bg-zinc-100 text-zinc-600 border border-zinc-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+            }
+        }
+
         function setModel(model) {
             currentModel = model;
             const btnLDA = document.getElementById('btnModelLDA');
@@ -741,35 +665,36 @@
             const lightNotice = document.getElementById('lightDisabledNotice');
             const lightContainer = document.getElementById('lightControlContainer');
 
-            if (model === 'LDA') {
-                btnLDA.className = "flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-teal-500/20 border border-teal-400/50 text-white shadow-sm";
-                btnSVM.className = "flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-transparent border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
-                dotLDA.className = "w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf]";
-                dotSVM.className = "w-2 h-2 rounded-full bg-slate-600";
+            const activeCls = 'text-left px-3 py-1.5 rounded-md transition-all bg-white text-zinc-900 shadow-sm border border-zinc-200/80';
+            const idleCls = 'text-left px-3 py-1.5 rounded-md transition-all bg-transparent text-zinc-500 hover:text-zinc-800 border border-transparent';
 
+            if (model === 'LDA') {
+                btnLDA.className = activeCls;
+                btnSVM.className = idleCls;
+                dotLDA.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+                dotSVM.className = 'w-1.5 h-1.5 rounded-full bg-zinc-300';
                 sliderLight.disabled = false;
                 lightNotice.classList.add('hidden');
-                lightContainer.classList.remove('bg-slate-950/40');
+                lightContainer.classList.remove('bg-zinc-50');
             } else {
-                btnSVM.className = "flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-cyan-500/20 border border-cyan-400/50 text-white shadow-sm";
-                btnLDA.className = "flex-1 min-w-0 xl:flex-none text-left px-3.5 py-2 rounded-lg transition-all duration-200 bg-transparent border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
-                dotSVM.className = "w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]";
-                dotLDA.className = "w-2 h-2 rounded-full bg-slate-600";
-
+                btnSVM.className = activeCls;
+                btnLDA.className = idleCls;
+                dotSVM.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+                dotLDA.className = 'w-1.5 h-1.5 rounded-full bg-zinc-300';
                 sliderLight.disabled = true;
                 lightNotice.classList.remove('hidden');
-                lightContainer.classList.add('bg-slate-950/40');
+                lightContainer.classList.add('bg-zinc-50');
             }
 
-            updateSimulation();
+            updateSimulation(true);
         }
 
-        // Toggle PIR Sensor
         function togglePIR() {
             pirActive = !pirActive;
+            activePresetLevel = null;
             updatePIRButtonUI();
             highlightPreset(null);
-            updateSimulation();
+            updateSimulation(true);
         }
 
         function updatePIRButtonUI() {
@@ -779,25 +704,25 @@
 
             btn.setAttribute('aria-checked', pirActive ? 'true' : 'false');
             if (pirActive) {
-                btn.classList.remove('bg-slate-700');
-                btn.classList.add('bg-teal-500');
+                btn.classList.remove('bg-zinc-300');
+                btn.classList.add('bg-zinc-900');
                 knob.classList.remove('translate-x-1');
-                knob.classList.add('translate-x-6');
-                text.textContent = "Gerakan aktif terdeteksi (S6/S7 = 1)";
-                text.className = "text-[11px] text-teal-400 mt-0.5 font-medium";
+                knob.classList.add('translate-x-4');
+                text.textContent = 'Gerakan aktif terdeteksi (S6/S7 = 1)';
+                text.className = 'text-[11px] text-emerald-700 mt-0.5 font-medium';
             } else {
-                btn.classList.add('bg-slate-700');
-                btn.classList.remove('bg-teal-500');
+                btn.classList.add('bg-zinc-300');
+                btn.classList.remove('bg-zinc-900');
                 knob.classList.add('translate-x-1');
-                knob.classList.remove('translate-x-6');
-                text.textContent = "Tidak ada gerakan terdeteksi";
-                text.className = "text-[11px] text-slate-500 mt-0.5";
+                knob.classList.remove('translate-x-4');
+                text.textContent = 'Tidak ada gerakan terdeteksi';
+                text.className = 'text-[11px] text-zinc-500 mt-0.5';
             }
         }
 
-        // Apply Quick Preset
         function applyPreset(level) {
             const p = PRESETS[level];
+            activePresetLevel = level;
             sliderTemp.value = p.temp;
             sliderLight.value = p.light;
             sliderSound.value = p.sound;
@@ -807,30 +732,29 @@
 
             updatePIRButtonUI();
             highlightPreset(level);
-            updateSimulation();
+            updateSimulation(true);
         }
 
-        // Highlight active preset button (pass null to clear all highlights)
         function highlightPreset(level) {
             document.querySelectorAll('.preset-btn').forEach((btn, idx) => {
                 if (idx === level) {
-                    btn.classList.add('border-teal-400/70', 'bg-teal-500/15', 'text-white');
-                    btn.classList.remove('border-slate-800', 'bg-slate-950/70', 'text-slate-300');
+                    btn.classList.add('border-zinc-900', 'bg-zinc-900', 'text-white');
+                    btn.classList.remove('border-zinc-200', 'bg-zinc-50', 'text-zinc-700');
                 } else {
-                    btn.classList.remove('border-teal-400/70', 'bg-teal-500/15', 'text-white');
-                    btn.classList.add('border-slate-800', 'bg-slate-950/70', 'text-slate-300');
+                    btn.classList.remove('border-zinc-900', 'bg-zinc-900', 'text-white');
+                    btn.classList.add('border-zinc-200', 'bg-zinc-50', 'text-zinc-700');
                 }
             });
         }
 
-        // Manual slider changes mean the active preset no longer applies
         document.querySelectorAll('input[type="range"]').forEach(slider => {
-            slider.addEventListener('input', () => highlightPreset(null));
+            slider.addEventListener('input', () => {
+                activePresetLevel = null;
+                highlightPreset(null);
+            });
         });
 
-        // Core Simulated ML Prediction Logic
-        function predictOccupancy(temp, light, sound, co2, slope, pir, model) {
-            // Normalize features to 0..1 scale
+        function predictOccupancyFallback(temp, light, sound, co2, slope, pir, model) {
             const nTemp  = Math.max(0, Math.min(1, (temp - 24.2) / 3.2));
             const nLight = Math.max(0, Math.min(1, light / 230));
             const nSound = Math.max(0, Math.min(1, (sound - 0.08) / 1.9));
@@ -840,154 +764,124 @@
 
             let score = 0;
             let contributions = [];
-
             if (model === 'LDA') {
-                // With Light sensor (16 sensors) - Light & CO2 carry highest weight
-                const wLight = nLight * 0.36;
-                const wCO2   = nCO2   * 0.25;
-                const wSlope = nSlope * 0.13;
-                const wSound = nSound * 0.12;
-                const wPIR   = nPIR   * 0.08;
-                const wTemp  = nTemp  * 0.06;
-
+                const wLight = nLight * 0.36, wCO2 = nCO2 * 0.25, wSlope = nSlope * 0.13, wSound = nSound * 0.12, wPIR = nPIR * 0.08, wTemp = nTemp * 0.06;
                 score = wLight + wCO2 + wSlope + wSound + wPIR + wTemp;
-
                 contributions = [
-                    { name: 'Cahaya', val: wLight },
-                    { name: 'CO₂', val: wCO2 },
-                    { name: 'Laju CO₂', val: wSlope },
-                    { name: 'Suara', val: wSound },
-                    { name: 'PIR', val: wPIR },
-                    { name: 'Suhu', val: wTemp }
+                    { name: 'Cahaya', val: wLight }, { name: 'CO₂', val: wCO2 }, { name: 'Laju CO₂', val: wSlope },
+                    { name: 'Suara', val: wSound }, { name: 'PIR', val: wPIR }, { name: 'Suhu', val: wTemp }
                 ];
             } else {
-                // SVM RBF without Light sensor (12 sensors) - CO2, Slope, Sound, PIR, Temp dominate
-                const wCO2   = nCO2   * 0.38;
-                const wSlope = nSlope * 0.20;
-                const wSound = nSound * 0.19;
-                const wPIR   = nPIR   * 0.13;
-                const wTemp  = nTemp  * 0.10;
-
+                const wCO2 = nCO2 * 0.38, wSlope = nSlope * 0.20, wSound = nSound * 0.19, wPIR = nPIR * 0.13, wTemp = nTemp * 0.10;
                 score = wCO2 + wSlope + wSound + wPIR + wTemp;
-
                 contributions = [
-                    { name: 'CO₂', val: wCO2 },
-                    { name: 'Laju CO₂', val: wSlope },
-                    { name: 'Suara', val: wSound },
-                    { name: 'PIR', val: wPIR },
-                    { name: 'Suhu', val: wTemp }
+                    { name: 'CO₂', val: wCO2 }, { name: 'Laju CO₂', val: wSlope }, { name: 'Suara', val: wSound },
+                    { name: 'PIR', val: wPIR }, { name: 'Suhu', val: wTemp }
                 ];
             }
-
-            // Map continuous score (0..1) to discrete occupancy classes (0, 1, 2, 3)
-            let count = 0;
-            let distanceToBoundary = 0;
-
-            if (score < 0.17) {
-                count = 0;
-                distanceToBoundary = (0.17 - score) / 0.17;
-            } else if (score < 0.43) {
-                count = 1;
-                distanceToBoundary = 1 - Math.abs(score - 0.30) / 0.13;
-            } else if (score < 0.69) {
-                count = 2;
-                distanceToBoundary = 1 - Math.abs(score - 0.56) / 0.13;
-            } else {
-                count = 3;
-                distanceToBoundary = Math.min(1, (score - 0.69) / 0.25);
-            }
-
-            // Compute realistic confidence score based on model accuracy & boundary margin
-            const baseConf = model === 'LDA' ? 88 : 79;
-            const maxBonus = model === 'LDA' ? 11.4 : 15.2;
-            const confidence = Math.min(99.4, Math.max(68.0, baseConf + (distanceToBoundary * maxBonus)));
-
-            // Sort top 3 contributing features
+            const count = score < 0.17 ? 0 : score < 0.43 ? 1 : score < 0.69 ? 2 : 3;
             contributions.sort((a, b) => b.val - a.val);
-
-            return { count, confidence, topFeatures: contributions.slice(0, 3) };
+            return { count, confidence: model === 'LDA' ? 92.0 : 84.0, topFeatures: contributions.slice(0, 3) };
         }
 
-        // Main Update Loop
-        function updateSimulation() {
+        async function fetchPredictionFromAPI(payload) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4000);
+            try {
+                const res = await fetch(`${API_BASE_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                setApiBadge('live', `Model Live API (${data.model})`);
+                return data;
+            } catch (err) {
+                clearTimeout(timer);
+                setApiBadge('fallback', 'Mode Fallback Lokal (API Offline)');
+                return predictOccupancyFallback(
+                    payload.temp, payload.light, payload.sound,
+                    payload.co2, payload.slope, payload.pir, payload.model
+                );
+            }
+        }
+
+        function renderPredictionResult(result) {
+            const occ = result.count;
+            document.getElementById('valConfidence').textContent = `${Number(result.confidence).toFixed(1)}%`;
+            document.getElementById('barConfidence').style.width = `${result.confidence}%`;
+
+            const contribEl = document.getElementById('featureContributions');
+            contribEl.innerHTML = (result.topFeatures || []).map(f => `
+                <span class="px-2 py-0.5 rounded text-[11px] bg-zinc-100 border border-zinc-200 text-zinc-700 font-mono">
+                    ${f.name} <strong class="text-zinc-900">${Math.round(f.val * 100)}%</strong>
+                </span>
+            `).join('');
+
+            updateRoomAndActuators(occ);
+        }
+
+        function updateSimulation(immediate = false) {
             const temp  = parseFloat(sliderTemp.value);
             const light = parseFloat(sliderLight.value);
             const sound = parseFloat(sliderSound.value);
             const co2   = parseFloat(sliderCO2.value);
             const slope = parseFloat(sliderSlope.value);
 
-            // Update Slider Value Labels
             valTemp.textContent  = `${temp.toFixed(1)} °C`;
-            valLight.textContent = currentModel === 'LDA' ? `${light} Lux` : `OFF`;
+            valLight.textContent = currentModel === 'LDA' ? `${light} Lux` : 'OFF';
             valSound.textContent = sound.toFixed(2);
             valCO2.textContent   = `${co2} ppm`;
             valSlope.textContent = `${slope > 0 ? '+' : ''}${slope.toFixed(1)}`;
 
-            // Run Prediction
-            const result = predictOccupancy(temp, light, sound, co2, slope, pirActive, currentModel);
-            const occ = result.count;
-
-            // Update Confidence & Feature Contributions
-            document.getElementById('valConfidence').textContent = `${result.confidence.toFixed(1)}%`;
-            document.getElementById('barConfidence').style.width = `${result.confidence}%`;
-
-            const contribEl = document.getElementById('featureContributions');
-            contribEl.innerHTML = result.topFeatures.map(f => `
-                <span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-900 border border-slate-700/80 text-slate-300">
-                    ${f.name} <strong class="text-teal-400">${Math.round(f.val * 100)}%</strong>
-                </span>
-            `).join('');
-
-            // Update Room Wall Display & Sensor LEDs
             document.getElementById('svgWallTemp').textContent = `${temp.toFixed(1)}°C`;
             document.getElementById('svgWallCO2').textContent  = `CO₂: ${co2} ppm`;
 
             const pirLed = document.getElementById('pirLed');
             const pirPulse = document.getElementById('pirPulseRing');
-            if (pirActive) {
-                pirLed.setAttribute('fill', '#2dd4bf');
-                pirPulse.setAttribute('opacity', '0.6');
-            } else {
-                pirLed.setAttribute('fill', '#475569');
-                pirPulse.setAttribute('opacity', '0');
-            }
+            pirLed.setAttribute('fill', pirActive ? '#0f766e' : '#a1a1aa');
+            pirPulse.setAttribute('opacity', pirActive ? '0.55' : '0');
 
-            const co2Led = document.getElementById('co2Led');
-            if (co2 > 1000) {
-                co2Led.setAttribute('fill', '#f59e0b');
-            } else {
-                co2Led.setAttribute('fill', '#2dd4bf');
-            }
+            document.getElementById('co2Led').setAttribute('fill', co2 > 1000 ? '#d97706' : '#0f766e');
 
-            // Update Visual Room & Actuator Cards based on Occupancy (0, 1, 2, 3)
-            updateRoomAndActuators(occ);
+            const payload = {
+                model: currentModel,
+                temp, light, sound, co2, slope, pir: pirActive,
+                ...(activePresetLevel !== null && PRESETS[activePresetLevel]?.sensors
+                    ? PRESETS[activePresetLevel].sensors
+                    : {})
+            };
+
+            const runFetch = async () => {
+                const reqId = ++activeRequestId;
+                const result = await fetchPredictionFromAPI(payload);
+                if (reqId === activeRequestId) {
+                    renderPredictionResult(result);
+                }
+            };
+
+            clearTimeout(debounceTimer);
+            if (immediate) runFetch();
+            else debounceTimer = setTimeout(runFetch, 180);
         }
 
         function updateRoomAndActuators(occ) {
-            // SVG Elements
             const darkness = document.getElementById('roomDarknessOverlay');
             const lamp1Bulb = document.getElementById('lamp1Bulb');
             const lamp2Bulb = document.getElementById('lamp2Bulb');
             const lamp1Cone = document.getElementById('lamp1Cone');
             const lamp2Cone = document.getElementById('lamp2Cone');
-
             const acTempSvg = document.getElementById('svgAcTemp');
             const acLedSvg  = document.getElementById('svgAcLed');
             const acAirflow = document.getElementById('acAirflowGroup');
             const co2VentBadge = document.getElementById('co2VentBadge');
 
-            const avatars = [
-                document.getElementById('avatar1'),
-                document.getElementById('avatar2'),
-                document.getElementById('avatar3')
-            ];
-            const screens = [
-                document.getElementById('screen1'),
-                document.getElementById('screen2'),
-                document.getElementById('screen3')
-            ];
+            const avatars = [document.getElementById('avatar1'), document.getElementById('avatar2'), document.getElementById('avatar3')];
+            const screens = [document.getElementById('screen1'), document.getElementById('screen2'), document.getElementById('screen3')];
 
-            // Show/Hide Avatars & Laptop Screens
             avatars.forEach((av, idx) => {
                 if (idx < occ) {
                     av.classList.remove('avatar-hidden');
@@ -996,85 +890,58 @@
                 } else {
                     av.classList.add('avatar-hidden');
                     av.classList.remove('avatar-visible');
-                    screens[idx].setAttribute('fill', '#1e293b');
+                    screens[idx].setAttribute('fill', '#27272a');
                 }
             });
 
-            // Scenario Mapping
             const scenarios = {
                 0: {
-                    darkness: 0.62,
-                    l1Bulb: '#475569', l1Cone: 0,
-                    l2Bulb: '#475569', l2Cone: 0,
-                    acText: 'OFF', acLed: '#64748b', acAirOp: 0, windSpeed: '2.5s',
-                    ventBadge: false,
-                    badgeLight: 'Lampu: MATI',
-                    badgeAC: 'AC: STANDBY',
-                    predLabel: 'Ruangan Kosong',
-                    predColorClass: 'text-slate-200',
-                    cardBorder: 'border-slate-800',
-                    dotColor: 'bg-slate-500',
-                    pillBg: 'bg-slate-800 text-slate-400',
+                    darkness: 0.34,
+                    l1Bulb: '#a1a1aa', l1Cone: 0, l2Bulb: '#a1a1aa', l2Cone: 0,
+                    acText: 'OFF', acLed: '#a1a1aa', acAirOp: 0, windSpeed: '2.4s', ventBadge: false,
+                    badgeLight: 'Lampu: MATI', badgeAC: 'AC: STANDBY',
+                    predLabel: 'Ruangan Kosong', predColorClass: 'text-zinc-900',
+                    dotColor: 'bg-zinc-400', pillBg: 'bg-zinc-100 text-zinc-600',
                     actLight: 'MATI', actLightSub: 'Mode hemat daya aktif',
                     actAC: 'STANDBY', actACSub: 'Kompresor nonaktif',
-                    power: 0.2, powerSub: 'Daya standby minimum'
+                    power: 0.2, powerSub: 'Daya standby minimum', barColor: 'bg-emerald-600'
                 },
                 1: {
-                    darkness: 0.30,
-                    l1Bulb: '#fde047', l1Cone: 0.72,
-                    l2Bulb: '#475569', l2Cone: 0,
-                    acText: '26°C', acLed: '#2dd4bf', acAirOp: 0.45, windSpeed: '2.2s',
-                    ventBadge: false,
-                    badgeLight: 'Lampu: 50% (Zona 1)',
-                    badgeAC: 'AC: 26°C (Low)',
-                    predLabel: 'Okupansi Rendah',
-                    predColorClass: 'text-emerald-400',
-                    cardBorder: 'border-emerald-500/40',
-                    dotColor: 'bg-emerald-400',
-                    pillBg: 'bg-emerald-500/15 text-emerald-300',
+                    darkness: 0.16,
+                    l1Bulb: '#f59e0b', l1Cone: 0.75, l2Bulb: '#a1a1aa', l2Cone: 0,
+                    acText: '26°C', acLed: '#0f766e', acAirOp: 0.45, windSpeed: '2.1s', ventBadge: false,
+                    badgeLight: 'Lampu: 50% (Zona 1)', badgeAC: 'AC: 26°C (Low)',
+                    predLabel: 'Okupansi Rendah', predColorClass: 'text-emerald-700',
+                    dotColor: 'bg-emerald-600', pillBg: 'bg-emerald-50 text-emerald-800',
                     actLight: '50% (Zona 1)', actLightSub: 'Hanya lampu meja 1 menyala',
                     actAC: '26°C (Low)', actACSub: 'Hembusan angin pelan',
-                    power: 1.3, powerSub: 'Beban ringan (Eco Mode)'
+                    power: 1.3, powerSub: 'Beban ringan (Eco Mode)', barColor: 'bg-emerald-600'
                 },
                 2: {
-                    darkness: 0.14,
-                    l1Bulb: '#fef08a', l1Cone: 0.85,
-                    l2Bulb: '#fef08a', l2Cone: 0.75,
-                    acText: '24°C', acLed: '#38bdf8', acAirOp: 0.75, windSpeed: '1.3s',
-                    ventBadge: false,
-                    badgeLight: 'Lampu: 80%',
-                    badgeAC: 'AC: 24°C (Med)',
-                    predLabel: 'Okupansi Sedang',
-                    predColorClass: 'text-cyan-400',
-                    cardBorder: 'border-cyan-500/40',
-                    dotColor: 'bg-cyan-400',
-                    pillBg: 'bg-cyan-500/15 text-cyan-300',
+                    darkness: 0.06,
+                    l1Bulb: '#f59e0b', l1Cone: 0.9, l2Bulb: '#f59e0b', l2Cone: 0.8,
+                    acText: '24°C', acLed: '#0284c7', acAirOp: 0.75, windSpeed: '1.3s', ventBadge: false,
+                    badgeLight: 'Lampu: 80%', badgeAC: 'AC: 24°C (Med)',
+                    predLabel: 'Okupansi Sedang', predColorClass: 'text-sky-700',
+                    dotColor: 'bg-sky-600', pillBg: 'bg-sky-50 text-sky-800',
                     actLight: '80%', actLightSub: 'Pencahayaan merata',
                     actAC: '24°C (Med)', actACSub: 'Hembusan angin sedang',
-                    power: 2.0, powerSub: 'Beban menengah adaptif'
+                    power: 2.0, powerSub: 'Beban menengah adaptif', barColor: 'bg-sky-600'
                 },
                 3: {
-                    darkness: 0.02,
-                    l1Bulb: '#fef9c3', l1Cone: 1.0,
-                    l2Bulb: '#fef9c3', l2Cone: 1.0,
-                    acText: '21°C', acLed: '#0ea5e9', acAirOp: 1.0, windSpeed: '0.7s',
-                    ventBadge: true,
-                    badgeLight: 'Lampu: 100%',
-                    badgeAC: 'AC: 21°C (High)',
-                    predLabel: 'Ruangan Penuh',
-                    predColorClass: 'text-amber-400',
-                    cardBorder: 'border-amber-500/40',
-                    dotColor: 'bg-amber-400',
-                    pillBg: 'bg-amber-500/15 text-amber-300',
+                    darkness: 0.0,
+                    l1Bulb: '#fbbf24', l1Cone: 1.0, l2Bulb: '#fbbf24', l2Cone: 1.0,
+                    acText: '21°C', acLed: '#0369a1', acAirOp: 1.0, windSpeed: '0.7s', ventBadge: true,
+                    badgeLight: 'Lampu: 100%', badgeAC: 'AC: 21°C (High)',
+                    predLabel: 'Ruangan Penuh', predColorClass: 'text-amber-700',
+                    dotColor: 'bg-amber-600', pillBg: 'bg-amber-50 text-amber-800',
                     actLight: '100%', actLightSub: 'Semua zona terang penuh',
                     actAC: '21°C (High)', actACSub: 'Pendinginan & ventilasi maksimal',
-                    power: 2.9, powerSub: 'Daya penuh (Max Capacity)'
+                    power: 2.9, powerSub: 'Daya penuh (Max Capacity)', barColor: 'bg-amber-600'
                 }
             };
 
             const s = scenarios[occ];
-
-            // Apply SVG visual states
             darkness.setAttribute('opacity', s.darkness);
             lamp1Bulb.setAttribute('fill', s.l1Bulb);
             lamp2Bulb.setAttribute('fill', s.l2Bulb);
@@ -1082,56 +949,46 @@
             lamp2Cone.setAttribute('opacity', s.l2Cone);
 
             acTempSvg.textContent = s.acText;
-            acTempSvg.setAttribute('fill', occ === 0 ? '#64748b' : '#38bdf8');
+            acTempSvg.setAttribute('fill', occ === 0 ? '#71717a' : '#38bdf8');
             acLedSvg.setAttribute('fill', s.acLed);
             acAirflow.setAttribute('opacity', s.acAirOp);
             acAirflow.style.setProperty('--wind-speed', s.windSpeed);
 
-            if (s.ventBadge) {
-                co2VentBadge.classList.remove('hidden');
-                co2VentBadge.classList.add('inline-flex');
-            } else {
-                co2VentBadge.classList.add('hidden');
-                co2VentBadge.classList.remove('inline-flex');
-            }
+            co2VentBadge.classList.toggle('hidden', !s.ventBadge);
+            co2VentBadge.classList.toggle('inline-flex', s.ventBadge);
 
-            // Room Overlay Badges
             document.getElementById('badgeRoomOcc').textContent   = `${occ} Orang Terdeteksi`;
             document.getElementById('badgeRoomLight').textContent = s.badgeLight;
             document.getElementById('badgeRoomAC').textContent    = s.badgeAC;
 
-            // Main Prediction Card
-            const cardPred = document.getElementById('cardPrediction');
-            cardPred.className = `bg-slate-900/80 border ${s.cardBorder} rounded-2xl p-4 shadow-lg transition-all duration-300 flex flex-col justify-between`;
             const predCountText = document.getElementById('predCountText');
             predCountText.textContent = `${occ} Orang`;
-            predCountText.className = `text-3xl font-extrabold ${s.predColorClass}`;
+            predCountText.className = `text-2xl font-bold tabular-nums ${s.predColorClass}`;
 
-            document.getElementById('predStatusPill').className = `inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg ${s.pillBg} w-fit`;
-            document.getElementById('predStatusDot').className  = `w-2 h-2 rounded-full ${s.dotColor}`;
+            document.getElementById('predStatusPill').className = `inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded ${s.pillBg} w-fit`;
+            document.getElementById('predStatusDot').className  = `w-1.5 h-1.5 rounded-full ${s.dotColor}`;
             document.getElementById('predStatusLabel').textContent = s.predLabel;
 
-            // Actuator Cards
             document.getElementById('actLightVal').textContent = s.actLight;
             document.getElementById('actLightSub').textContent = s.actLightSub;
             document.getElementById('actAcVal').textContent    = s.actAC;
-            document.getElementById('actAcSub').textContent    = s.actACSub;
+            document.getElementById('actAcSub').textContent    = s.actAcSub;
 
             const powerFormatted = s.power.toFixed(1).replace('.', ',') + ' kW';
             document.getElementById('actPowerVal').textContent = powerFormatted;
             document.getElementById('actPowerSub').textContent = s.powerSub;
 
-            // Energy Savings Calculation vs Always ON (2.9 kW)
             const maxPower = 2.9;
             const savingsPct = ((maxPower - s.power) / maxPower) * 100;
             const loadPct = (s.power / maxPower) * 100;
 
             document.getElementById('energySavePct').textContent = `${savingsPct.toFixed(1).replace('.', ',')}%`;
             document.getElementById('barPowerLabel').textContent = powerFormatted;
-            document.getElementById('powerProgressBar').style.width = `${loadPct}%`;
+            const bar = document.getElementById('powerProgressBar');
+            bar.className = `h-full rounded-full transition-all duration-300 ${s.barColor}`;
+            bar.style.width = `${loadPct}%`;
         }
 
-        // Initialize on load
         window.addEventListener('DOMContentLoaded', () => {
             applyPreset(0);
         });

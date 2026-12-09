@@ -1,48 +1,51 @@
-# Smart Building Occupancy Simulator
+# Smart Building Occupancy Simulator (UAS PPD)
 
-Simulasi interaktif prediksi okupansi ruangan (0–3 orang) dari data multi-sensor non-intrusif, berdasarkan dataset **UCI 864 (Room Occupancy Estimation)**, beserta respons otomatis aktuator pencahayaan & HVAC dan estimasi penghematan energi.
+Aplikasi web interaktif prediksi okupansi ruangan (0–3 orang) berbasis **Machine Learning** menggunakan dataset **UCI 864 (Room Occupancy Estimation)**, terhubung dengan backend **Flask REST API** yang menjalankan model `.joblib` hasil pelatihan di Google Colab, lengkap dengan visualisasi aktuator pencahayaan & HVAC serta estimasi penghematan energi.
 
 ## Fitur
 
-- **Dua mode model**
-  - **LDA** (16 sensor, dengan cahaya): akurasi 97,20%, Macro-F1 0,926
-  - **SVM RBF** (12 sensor, tanpa cahaya): akurasi 89,81%, Macro-F1 0,641
-- **Parameter sensor**: suhu, cahaya, suara, konsentrasi CO₂, laju CO₂ (slope), dan gerakan PIR
-- **Preset cepat**: 0, 1, 2, dan 3 orang
-- **Visualisasi ruangan**: lampu, AC, avatar penghuni, dan sensor IoT bereaksi terhadap hasil prediksi
-- **Dashboard energi**: beban daya aktif dan persentase hemat dibanding kondisi Selalu ON (2,9 kW)
+- **Inferensi Model ML Asli (Flask API + `joblib`)**
+  - **LDA** (16 sensor, dengan cahaya): akurasi CV 97,20%, Macro-F1 0,926
+  - **SVM RBF** (12 sensor, tanpa cahaya, `probability=True`): akurasi CV 89,81%, Macro-F1 0,641
+- **Status Koneksi Live API**: badge di header menampilkan status `Model Live API (LDA/SVM)` saat terhubung ke Flask, dan otomatis fallback lokal bila server offline.
+- **Preset Cepat dari Sampel Asli UCI 864**: 0, 1, 2, dan 3 orang (disepakati kedua model dengan confidence 97–100%).
+- **Parameter Multi-Sensor**: suhu, cahaya, suara, CO₂, laju CO₂ (slope), dan gerakan PIR.
+- **Visualisasi Ruangan & Dashboard Energi**: respons lampu, AC, avatar penghuni, dan perbandingan hemat energi vs kondisi Selalu ON (2,9 kW).
 
-> Catatan: prediksi di halaman ini adalah **simulasi berbobot** yang dikalibrasi dari pola dataset, bukan inferensi langsung dari model yang dilatih.
+## Struktur Proyek
 
-## Menjalankan
-
-Tidak perlu internet, server, Live Server, maupun instalasi apa pun.
-
-1. Buka folder proyek di VS Code untuk mengedit.
-2. Buka `index.html` di browser: klik dua kali di File Explorer, atau seret file ke jendela Chrome.
-3. Setelah menyimpan perubahan di VS Code (`Ctrl + S`), tekan `F5` di browser untuk melihat hasilnya.
-
-## Mengedit tampilan
-
-Semua tampilan dan logika ada di `index.html`:
-
-- **Teks & struktur**: HTML di dalam `<body>`
-- **Warna, ukuran, jarak**: class Tailwind (misalnya `text-teal-300`, `mt-4`). Class apa pun langsung jalan, tanpa build.
-- **Animasi & gaya kustom**: blok `<style>` di `<head>`
-- **Logika simulasi**: blok `<script>` di akhir file (`PRESETS`, `predictOccupancy`, `scenarios`)
-
-Folder `assets/` berisi Tailwind dan font Inter versi lokal. Isinya tidak perlu diedit.
-
-## Struktur
-
-```
-index.html                 halaman simulator (HTML, CSS, JavaScript)
-assets/js/tailwindcss.js   Tailwind CSS v3.4.17 versi browser (lokal)
-assets/fonts/inter.css     font Inter (lisensi SIL OFL, lihat OFL-Inter.txt)
+```text
+index.html                                  Frontend simulator (HTML, Tailwind lokal, JS fetch API)
+assets/                                     Tailwind CSS & font Inter versi lokal
+backend/
+├── app.py                                  Flask REST API (/health, /predict) + CORS
+├── train_models.py                         Skrip training & export 2 model .joblib + metadata
+├── requirements.txt                        Dependensi Python untuk deploy (Render/Railway/HF)
+└── models/
+    ├── best_occupancy_model_lda.joblib     Model LDA 16 sensor
+    ├── best_occupancy_model_svm_rbf.joblib Model SVM RBF 12 sensor (probability=True)
+    └── model_metadata.json                 Urutan fitur eksak sesuai FEATURE_SETS Colab UTS
+colab/
+└── PPD_UTS_Updated_Export.ipynb            Notebook Colab UTS yang sudah ditambah export LDA + SVM probability=True
 ```
 
-## Alur branch
+## Menjalankan di Lokal
 
-- `main`: versi resmi, hanya diubah lewat pull request dari `dev`
-- `dev`: integrasi pengembangan
-- `feature/*`: pengembangan fitur, di-merge ke `dev` lewat pull request
+### 1. Jalankan Backend Flask API
+
+```bash
+cd backend
+pip install -r requirements.txt
+# Opsional: latih ulang model jika belum ada di backend/models/
+python train_models.py
+# Jalankan server Flask (default port 5001)
+python app.py
+```
+
+### 2. Buka Frontend
+
+Buka `index.html` di browser (klik dua kali atau jalankan `python3 -m http.server 8000`).  
+Badge di header akan otomatis berubah menjadi hijau **`Model Live API (LDA)`**.
+
+> Jika backend di-deploy ke server publik (misalnya Render / Railway / Hugging Face Spaces), cukup ubah `API_BASE_URL` di `index.html` atau buka dengan query parameter:  
+> `https://<username>.github.io/Smart-Building-Occupancy-Simulator/?api=https://<url-backend-kalian>`

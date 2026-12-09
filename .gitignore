@@ -7,3 +7,31 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Deployment artifacts
+.vercel/
+
+# Jupyter generated files
+.ipynb_checkpoints/

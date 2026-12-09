@@ -78,6 +78,51 @@
             line-height: 1.2;
         }
 
+        /* Status koneksi API model */
+        .api-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 11px;
+            border: 1px solid var(--rule);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+        .api-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--rule);
+            flex-shrink: 0;
+        }
+        .api-status[data-state="live"] {
+            border-color: #8CC7A6;
+            background: #E6F4EC;
+            color: #1F6B47;
+        }
+        .api-status[data-state="live"] .api-dot { background: var(--save); }
+        .api-status[data-state="offline"] {
+            border-color: #D9B36A;
+            background: #FBF1DC;
+            color: #7A5410;
+        }
+        .api-status[data-state="offline"] .api-dot { background: var(--lamp); }
+
+        /* Pemberitahuan saat hasil bukan dari model */
+        .notice {
+            border: 1px solid #D9B36A;
+            background: #FBF1DC;
+            color: #5C4210;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
         /* Pilihan model (segmented control) */
         .model-option {
             text-align: left;
@@ -258,10 +303,10 @@
                 <p class="text-muted mt-1">
                     Perkiraan jumlah orang di ruangan dari sensor non-intrusif, lalu lampu dan AC diatur otomatis. Data: UCI 864.
                 </p>
-                <p class="inline-flex items-center gap-2 mt-3 px-2.5 py-1 rounded-full border border-[#D9B36A] bg-[#FBF1DC] text-[#7A5410] text-[15px] font-medium">
-                    <span class="w-2 h-2 rounded-full bg-lamp" aria-hidden="true"></span>
-                    Simulasi lokal — belum memakai model ML terbaru
-                </p>
+                <div id="apiStatus" class="api-status mt-3" data-state="checking" role="status" aria-live="polite">
+                    <span class="api-dot" aria-hidden="true"></span>
+                    <span id="apiStatusText">Memeriksa API model…</span>
+                </div>
             </div>
 
             <div role="radiogroup" aria-label="Model prediksi" class="flex flex-col sm:flex-row gap-1 p-1 rounded-lg border border-rule bg-paper shrink-0">
@@ -532,7 +577,10 @@
             <section class="area-result bg-[#EDF1F5] rounded-lg border border-rule p-5 space-y-5" aria-label="Hasil prediksi">
 
                 <div>
-                    <h2 class="text-base text-muted">Prediksi okupansi</h2>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h2 class="text-base text-muted">Prediksi okupansi</h2>
+                        <span id="resultSource" class="text-[13px] text-muted">Heuristik lokal</span>
+                    </div>
                     <div class="flex items-end gap-3 mt-1" aria-live="polite">
                         <span id="predCount" class="display num text-[104px] leading-[0.85] font-bold">0</span>
                         <div class="pb-1">
@@ -542,12 +590,19 @@
                     </div>
                 </div>
 
+                <p id="apiNotice" class="notice hidden" role="status"></p>
+
                 <div class="space-y-2">
                     <div class="flex justify-between items-baseline text-base">
                         <span class="text-muted">Keyakinan model</span>
                         <span id="valConfidence" class="num font-semibold">98,4%</span>
                     </div>
                     <div class="bar"><span id="barConfidence" class="bg-ink" style="width: 98.4%"></span></div>
+                </div>
+
+                <div id="probabilityBlock" class="space-y-2 hidden">
+                    <div class="text-base text-muted">Distribusi probabilitas</div>
+                    <div id="probabilityRows" class="space-y-1.5"></div>
                 </div>
 
                 <div class="space-y-2">
@@ -606,6 +661,15 @@
         let activePresetLevel = 0;
         let debounceTimer = null;
         let activeRequestId = 0;
+
+        // Backend ML (Flask di Vercel). Ganti di satu tempat ini bila domain berubah.
+        // URL juga bisa dioverride lewat query: index.html?api=https://domain-backend
+        const API_QUERY = new URLSearchParams(window.location.search).get('api');
+        const API_BASE_URL = API_QUERY
+            ? API_QUERY.replace(/\/+$/, '')
+            : 'https://smart-building-wine.vercel.app';
+        const API_TIMEOUT_MS = 6000;
+        let apiOnline = false;
 
         const sliderTemp  = document.getElementById('sliderTemp');
         const sliderLight = document.getElementById('sliderLight');
@@ -675,6 +739,9 @@
             sliderLight.disabled = model === 'SVM';
             document.getElementById('lightDisabledNotice').classList.toggle('hidden', model !== 'SVM');
 
+            if (apiOnline) {
+                setApiStatus('live', `Model Live API (${model})`);
+            }
             updateSimulation(true);
         }
 
@@ -692,7 +759,7 @@
         }
 
         // Terapkan preset
-        function applyPreset(level) {
+        function applyPreset(level, silent = false) {
             const p = PRESETS[level];
             sliderTemp.value  = p.temp;
             sliderLight.value = p.light;
@@ -700,10 +767,11 @@
             sliderCO2.value   = p.co2;
             sliderSlope.value = p.slope;
             pirActive = p.pir;
+            activePresetLevel = level;
 
             updatePIRButtonUI();
             highlightPreset(level);
-            updateSimulation(true);
+            if (!silent) updateSimulation(true);
         }
 
         // Tandai preset aktif (null = tidak ada)
@@ -727,7 +795,8 @@
             el.style.setProperty('--p', pct + '%');
         }
 
-        // Logika prediksi ML (simulasi)
+        // Heuristik lokal: fallback saat API model tidak terhubung.
+        // Bukan model .joblib; hasilnya ditandai di UI.
         function predictOccupancy(temp, light, sound, co2, slope, pir, model) {
             const nTemp  = Math.max(0, Math.min(1, (temp - 24.2) / 3.2));
             const nLight = Math.max(0, Math.min(1, light / 230));
@@ -796,51 +865,198 @@
             return { count, confidence, topFeatures: contributions.slice(0, 3) };
         }
 
-        // Loop update utama
-        function updateSimulation() {
-            const temp  = parseFloat(sliderTemp.value);
-            const light = parseFloat(sliderLight.value);
-            const sound = parseFloat(sliderSound.value);
-            const co2   = parseFloat(sliderCO2.value);
-            const slope = parseFloat(sliderSlope.value);
+        // ---- API model ML ----
+        function readSliderValues() {
+            return {
+                temp: parseFloat(sliderTemp.value),
+                light: parseFloat(sliderLight.value),
+                sound: parseFloat(sliderSound.value),
+                co2: parseFloat(sliderCO2.value),
+                slope: parseFloat(sliderSlope.value)
+            };
+        }
 
-            [sliderTemp, sliderLight, sliderSound, sliderCO2, sliderSlope].forEach(paintSlider);
+        function setApiStatus(state, text) {
+            const badge = document.getElementById('apiStatus');
+            badge.dataset.state = state;
+            document.getElementById('apiStatusText').textContent = text;
+        }
 
-            valTemp.textContent  = `${fmt(temp, 1)} °C`;
-            valLight.textContent = currentModel === 'LDA' ? `${light} lux` : 'Tidak dipakai';
-            valSound.textContent = fmt(sound, 2);
-            valCO2.textContent   = `${co2} ppm`;
-            valSlope.textContent = `${slope > 0 ? '+' : ''}${fmt(slope, 1)}`;
+        function showApiNotice(show) {
+            const notice = document.getElementById('apiNotice');
+            notice.classList.toggle('hidden', !show);
+            if (show) {
+                notice.textContent = 'API model tidak terhubung. Angka di bawah berasal dari heuristik lokal, bukan prediksi model .joblib.';
+            }
+        }
 
-            const result = predictOccupancy(temp, light, sound, co2, slope, pirActive, currentModel);
-            const occ = result.count;
+        function setResultSource(kind) {
+            document.getElementById('resultSource').textContent = kind === 'api'
+                ? `Flask API · ${currentModel}`
+                : 'Heuristik lokal';
+        }
 
-            // Keyakinan & kontribusi fitur
+        async function requestJson(path, options = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+            try {
+                const response = await fetch(API_BASE_URL + path, {
+                    cache: 'no-store',
+                    ...options,
+                    signal: controller.signal
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok) {
+                    throw new Error(data && data.error ? data.error : `HTTP ${response.status}`);
+                }
+                return data;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function checkApiHealth() {
+            setApiStatus('checking', 'Memeriksa API model…');
+            try {
+                const data = await requestJson('/health');
+                apiOnline = Boolean(data && data.status === 'ok');
+            } catch (error) {
+                apiOnline = false;
+                console.warn('Health check API gagal:', error);
+            }
+
+            if (apiOnline) {
+                setApiStatus('live', `Model Live API (${currentModel})`);
+                showApiNotice(false);
+            } else {
+                setApiStatus('offline', 'API offline — heuristik lokal');
+                showApiNotice(true);
+            }
+            return apiOnline;
+        }
+
+        function buildApiPayload() {
+            const payload = {
+                model: currentModel,
+                ...readSliderValues(),
+                pir: Boolean(pirActive)
+            };
+            if (activePresetLevel !== null && PRESETS[activePresetLevel]) {
+                Object.assign(payload, PRESETS[activePresetLevel].sensors);
+            }
+            return payload;
+        }
+
+        function normalizeApiResult(data) {
+            const probabilities = data.probabilities
+                ? Object.keys(data.probabilities)
+                    .map(key => ({ count: Number(key), value: Number(data.probabilities[key]) }))
+                    .sort((a, b) => a.count - b.count)
+                : [];
+            return {
+                count: Math.max(0, Math.min(3, Number(data.count))),
+                confidence: Number(data.confidence),
+                topFeatures: Array.isArray(data.topFeatures) ? data.topFeatures : [],
+                probabilities
+            };
+        }
+
+        async function evaluatePrediction() {
+            const requestId = ++activeRequestId;
+            const values = readSliderValues();
+            let result = null;
+
+            if (apiOnline) {
+                try {
+                    const data = await requestJson('/predict', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(buildApiPayload())
+                    });
+                    if (requestId !== activeRequestId) return;
+                    result = normalizeApiResult(data);
+                    setResultSource('api');
+                } catch (error) {
+                    if (requestId !== activeRequestId) return;
+                    apiOnline = false;
+                    setApiStatus('offline', 'API offline — heuristik lokal');
+                    showApiNotice(true);
+                    console.warn('Prediksi API gagal:', error);
+                }
+            }
+
+            if (!result) {
+                result = predictOccupancy(
+                    values.temp, values.light, values.sound,
+                    values.co2, values.slope, pirActive, currentModel
+                );
+                result.probabilities = [];
+                setResultSource('local');
+            }
+
+            renderResult(result);
+            updateRoomAndActuators(result.count);
+        }
+
+        function renderResult(result) {
             document.getElementById('valConfidence').textContent = `${fmt(result.confidence, 1)}%`;
-            document.getElementById('barConfidence').style.width = `${result.confidence}%`;
+            document.getElementById('barConfidence').style.width = `${Math.max(0, Math.min(100, result.confidence))}%`;
 
-            document.getElementById('featureContributions').innerHTML = result.topFeatures.map(f => {
-                const pct = Math.round(f.val * 100);
+            const features = result.topFeatures || [];
+            const maxValue = Math.max(...features.map(f => Number(f.val) || 0), 0.0001);
+            document.getElementById('featureContributions').innerHTML = features.map(f => {
+                const pct = Math.round((Number(f.val) || 0) / maxValue * 100);
+                const label = Math.round((Number(f.val) || 0) * 100);
                 return `
                 <div class="grid grid-cols-[84px_1fr_40px] items-center gap-2 text-base">
                     <span>${f.name}</span>
-                    <div class="bar"><span class="bg-muted" style="width:${Math.min(100, pct / 0.36)}%"></span></div>
-                    <span class="num text-right text-muted">${pct}%</span>
+                    <div class="bar"><span class="bg-muted" style="width:${pct}%"></span></div>
+                    <span class="num text-right text-muted">${label}%</span>
                 </div>`;
             }).join('');
 
+            const probabilityBlock = document.getElementById('probabilityBlock');
+            const rows = result.probabilities || [];
+            probabilityBlock.classList.toggle('hidden', rows.length === 0);
+            document.getElementById('probabilityRows').innerHTML = rows.map(row => {
+                const pct = Math.max(0, Math.min(100, row.value * 100));
+                return `
+                <div class="grid grid-cols-[64px_1fr_52px] items-center gap-2 text-[15px]">
+                    <span>${row.count} orang</span>
+                    <div class="bar"><span class="bg-cool" style="width:${pct}%"></span></div>
+                    <span class="num text-right text-muted">${fmt(pct, 1)}%</span>
+                </div>`;
+            }).join('');
+        }
+
+        // Loop update utama
+        function updateSimulation(immediate = false) {
+            const values = readSliderValues();
+            [sliderTemp, sliderLight, sliderSound, sliderCO2, sliderSlope].forEach(paintSlider);
+
+            valTemp.textContent  = `${fmt(values.temp, 1)} °C`;
+            valLight.textContent = currentModel === 'LDA' ? `${values.light} lux` : 'Tidak dipakai';
+            valSound.textContent = fmt(values.sound, 2);
+            valCO2.textContent   = `${values.co2} ppm`;
+            valSlope.textContent = `${values.slope > 0 ? '+' : ''}${fmt(values.slope, 1)}`;
+
             // Layar dinding & LED sensor
-            document.getElementById('svgWallTemp').textContent = `${fmt(temp, 1)} °C`;
-            document.getElementById('svgWallCO2').textContent  = `CO₂ ${co2} ppm`;
+            document.getElementById('svgWallTemp').textContent = `${fmt(values.temp, 1)} °C`;
+            document.getElementById('svgWallCO2').textContent  = `CO₂ ${values.co2} ppm`;
 
             document.getElementById('pirLed').setAttribute('fill', pirActive ? '#EF4444' : '#56647A');
             document.getElementById('pirPulseRing').setAttribute('opacity', pirActive ? '0.6' : '0');
 
-            const co2High = co2 > 1000;
+            const co2High = values.co2 > 1000;
             document.getElementById('co2Led').setAttribute('fill', co2High ? '#F59E0B' : '#22C55E');
             document.getElementById('co2PulseRing').setAttribute('fill', co2High ? '#F59E0B' : '#22C55E');
 
-            updateRoomAndActuators(occ);
+            clearTimeout(debounceTimer);
+            if (immediate) {
+                evaluatePrediction();
+            } else {
+                debounceTimer = setTimeout(evaluatePrediction, 180);
+            }
         }
 
         function updateRoomAndActuators(occ) {
@@ -948,8 +1164,10 @@
             document.getElementById('powerProgressBar').style.width = `${loadPct}%`;
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            applyPreset(0);
+        window.addEventListener('DOMContentLoaded', async () => {
+            applyPreset(0, true);
+            await checkApiHealth();
+            updateSimulation(true);
         });
     </script>
 </body>

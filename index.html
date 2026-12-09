@@ -29,268 +29,7 @@
             }
         }
     </script>
-
-    <style>
-        /*
-         * Palet
-         *   paper  #D3DAE3  latar halaman (abu kebiruan, seperti kertas denah)
-         *   ink    #18212C  teks utama & elemen yang bisa diklik
-         *   muted  #46525F  teks pendukung
-         *   rule   #AEB9C6  garis pemisah
-         *   lamp   kuning hangat, hanya untuk lampu
-         *   cool   biru dingin, hanya untuk AC
-         *   save   hijau, hanya untuk penghematan energi
-         */
-        :root {
-            --paper: #D3DAE3;
-            --surface: #EDF1F5;
-            --ink: #18212C;
-            --muted: #46525F;
-            --rule: #AEB9C6;
-            --lamp: #C98A0B;
-            --lamp-soft: #FBEFD3;
-            --cool: #2F7FC9;
-            --cool-soft: #E1EEF9;
-            --save: #2D8A5B;
-        }
-
-        body {
-            font-family: 'Barlow', system-ui, sans-serif;
-            font-size: 17px;
-            line-height: 1.5;
-            background: var(--paper);
-            color: var(--ink);
-        }
-
-        .display { font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif; }
-        .num { font-variant-numeric: tabular-nums; }
-
-        :focus-visible {
-            outline: 2px solid var(--cool);
-            outline-offset: 2px;
-        }
-
-        /* Judul bagian */
-        .section-title {
-            font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
-            font-weight: 600;
-            font-size: 21px;
-            line-height: 1.2;
-        }
-
-        /* Status koneksi API model */
-        .api-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 11px;
-            border: 1px solid var(--rule);
-            border-radius: 999px;
-            background: var(--surface);
-            color: var(--muted);
-            font-size: 15px;
-            font-weight: 500;
-            line-height: 1.2;
-        }
-        .api-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--rule);
-            flex-shrink: 0;
-        }
-        .api-status[data-state="live"] {
-            border-color: #8CC7A6;
-            background: #E6F4EC;
-            color: #1F6B47;
-        }
-        .api-status[data-state="live"] .api-dot { background: var(--save); }
-        .api-status[data-state="offline"] {
-            border-color: #D9B36A;
-            background: #FBF1DC;
-            color: #7A5410;
-        }
-        .api-status[data-state="offline"] .api-dot { background: var(--lamp); }
-
-        /* Pemberitahuan saat hasil bukan dari model */
-        .notice {
-            border: 1px solid #D9B36A;
-            background: #FBF1DC;
-            color: #5C4210;
-            border-radius: 6px;
-            padding: 10px 12px;
-            font-size: 15px;
-            line-height: 1.4;
-        }
-
-        /* Pilihan model (segmented control) */
-        .model-option {
-            text-align: left;
-            padding: 8px 14px;
-            border-radius: 6px;
-            color: var(--ink);
-            transition: background-color .15s ease, color .15s ease;
-        }
-        .model-option:hover { background: var(--surface); }
-        .model-option .model-meta { color: var(--muted); }
-        .model-option[aria-checked="true"] { background: var(--ink); color: #fff; }
-        .model-option[aria-checked="true"] .model-meta { color: #B9C3CF; }
-
-        /* Tombol skenario */
-        .preset-btn {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 10px 12px;
-            border: 1px solid var(--rule);
-            border-radius: 6px;
-            background: var(--surface);
-            text-align: left;
-            font-size: 16px;
-            line-height: 1.25;
-            transition: border-color .15s ease, background-color .15s ease, color .15s ease;
-        }
-        .preset-btn:hover { border-color: var(--ink); }
-        .preset-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-
-        /* Penanda kursi: kotak terisi = kursi dipakai */
-        .seats { display: inline-flex; gap: 3px; }
-        .seat {
-            width: 11px; height: 11px;
-            border-radius: 2px;
-            border: 1.5px solid currentColor;
-            opacity: .45;
-        }
-        .seat.on { background: currentColor; opacity: 1; }
-
-        /* Slider */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: linear-gradient(to right, var(--ink) var(--p, 0%), var(--rule) var(--p, 0%));
-            outline-offset: 6px;
-            cursor: pointer;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px; height: 16px;
-            border-radius: 50%;
-            background: var(--surface);
-            border: 2px solid var(--ink);
-            cursor: pointer;
-        }
-        input[type="range"]::-moz-range-thumb {
-            width: 12px; height: 12px;
-            border-radius: 50%;
-            background: var(--surface);
-            border: 2px solid var(--ink);
-            cursor: pointer;
-        }
-        input[type="range"]:disabled { cursor: not-allowed; opacity: .4; }
-        input[type="range"]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
-
-        /* Saklar PIR */
-        .switch {
-            position: relative;
-            width: 40px; height: 22px;
-            border-radius: 11px;
-            background: var(--rule);
-            transition: background-color .15s ease;
-            flex-shrink: 0;
-        }
-        .switch::after {
-            content: '';
-            position: absolute;
-            top: 3px; left: 3px;
-            width: 16px; height: 16px;
-            border-radius: 50%;
-            background: #fff;
-            transition: transform .15s ease;
-        }
-        .switch[aria-checked="true"] { background: var(--ink); }
-        .switch[aria-checked="true"]::after { transform: translateX(18px); }
-
-        /* Bar tipis (keyakinan, faktor, beban daya) */
-        .bar { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-        .bar > span { display: block; height: 100%; border-radius: 2px; transition: width .4s ease; }
-
-        /* Baris aktuator */
-        .act-icon {
-            width: 32px; height: 32px;
-            border-radius: 6px;
-            display: flex; align-items: center; justify-content: center;
-            background: var(--paper);
-            color: var(--muted);
-            transition: background-color .3s ease, color .3s ease;
-            flex-shrink: 0;
-        }
-        .act-icon svg { width: 18px; height: 18px; }
-        .act-icon.lamp-on { background: var(--lamp-soft); color: var(--lamp); }
-        .act-icon.cool-on { background: var(--cool-soft); color: var(--cool); }
-
-        /* ---- Animasi di dalam ruangan ---- */
-        @keyframes acFlow {
-            0%   { stroke-dashoffset: 40; opacity: 0; }
-            30%  { opacity: .85; }
-            100% { stroke-dashoffset: 0; opacity: 0; }
-        }
-        .ac-wind-line {
-            stroke-dasharray: 10 26;
-            animation: acFlow var(--wind-speed, 2s) linear infinite;
-        }
-
-        @keyframes sensorPulse {
-            0%, 100% { transform: scale(1); opacity: .9; }
-            50%      { transform: scale(1.6); opacity: 0; }
-        }
-        .sensor-pulse {
-            transform-box: fill-box;
-            transform-origin: center;
-            animation: sensorPulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
-        }
-
-        .svg-smooth { transition: all .5s cubic-bezier(.4, 0, .2, 1); }
-
-        .avatar-group {
-            transition: opacity .45s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1);
-            transform-box: fill-box;
-            transform-origin: bottom center;
-        }
-        .avatar-hidden { opacity: 0; transform: translateY(14px) scale(.92); pointer-events: none; }
-        .avatar-visible { opacity: 1; transform: none; }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { transition: none !important; animation: none !important; }
-        }
-
-        /* Tata letak: input | ruangan | hasil */
-        .layout {
-            display: grid;
-            gap: 28px;
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas: "room" "result" "input";
-        }
-        @media (min-width: 1024px) {
-            .layout {
-                grid-template-columns: 330px minmax(0, 1fr);
-                grid-template-areas: "input room" "input result";
-                align-items: start;
-            }
-        }
-        @media (min-width: 1280px) {
-            .layout {
-                grid-template-columns: 320px minmax(0, 1fr) 350px;
-                grid-template-areas: "input room result";
-            }
-        }
-        .area-input  { grid-area: input; }
-        .area-room   { grid-area: room; }
-        .area-result { grid-area: result; }
-    </style>
+    <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body class="min-h-screen">
 
@@ -310,11 +49,11 @@
             </div>
 
             <div role="radiogroup" aria-label="Model prediksi" class="flex flex-col sm:flex-row gap-1 p-1 rounded-lg border border-rule bg-paper shrink-0">
-                <button id="btnModelLDA" role="radio" aria-checked="true" onclick="setModel('LDA')" class="model-option">
+                <button id="btnModelLDA" role="radio" aria-checked="true" data-model="LDA" class="model-option">
                     <div class="font-semibold">LDA, 16 sensor termasuk cahaya</div>
                     <div class="model-meta text-[15px] num">Akurasi 97,20%, macro-F1 0,926</div>
                 </button>
-                <button id="btnModelSVM" role="radio" aria-checked="false" onclick="setModel('SVM')" class="model-option">
+                <button id="btnModelSVM" role="radio" aria-checked="false" data-model="SVM" class="model-option">
                     <div class="font-semibold">SVM RBF, 12 sensor tanpa cahaya</div>
                     <div class="model-meta text-[15px] num">Akurasi 89,81%, macro-F1 0,641</div>
                 </button>
@@ -329,19 +68,19 @@
                 <section>
                     <h2 class="section-title mb-3">Skenario cepat</h2>
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="applyPreset(0)" class="preset-btn" aria-pressed="false">
+                        <button data-preset="0" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat"></span><span class="seat"></span><span class="seat"></span></span>
                             <span>Kosong</span>
                         </button>
-                        <button onclick="applyPreset(1)" class="preset-btn" aria-pressed="false">
+                        <button data-preset="1" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat"></span><span class="seat"></span></span>
                             <span>1 orang</span>
                         </button>
-                        <button onclick="applyPreset(2)" class="preset-btn" aria-pressed="false">
+                        <button data-preset="2" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat on"></span><span class="seat"></span></span>
                             <span>2 orang</span>
                         </button>
-                        <button onclick="applyPreset(3)" class="preset-btn" aria-pressed="false">
+                        <button data-preset="3" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat on"></span><span class="seat on"></span></span>
                             <span>3 orang</span>
                         </button>
@@ -357,7 +96,7 @@
                             <label for="sliderTemp" class="font-medium">Suhu</label>
                             <span id="valTemp" class="num font-semibold">24,9 °C</span>
                         </div>
-                        <input type="range" id="sliderTemp" min="23.0" max="28.0" step="0.1" value="24.9" oninput="updateSimulation()">
+                        <input type="range" id="sliderTemp" min="23.0" max="28.0" step="0.1" value="24.9">
                     </div>
 
                     <!-- Cahaya -->
@@ -366,7 +105,7 @@
                             <label for="sliderLight" class="font-medium">Cahaya</label>
                             <span id="valLight" class="num font-semibold">0 lux</span>
                         </div>
-                        <input type="range" id="sliderLight" min="0" max="250" step="5" value="0" oninput="updateSimulation()">
+                        <input type="range" id="sliderLight" min="0" max="250" step="5" value="0">
                         <p id="lightDisabledNotice" class="hidden text-[15px] text-muted">Model SVM dilatih tanpa sensor cahaya, jadi nilai ini diabaikan.</p>
                     </div>
 
@@ -376,7 +115,7 @@
                             <label for="sliderSound" class="font-medium">Suara</label>
                             <span id="valSound" class="num font-semibold">0,08</span>
                         </div>
-                        <input type="range" id="sliderSound" min="0.05" max="2.50" step="0.01" value="0.08" oninput="updateSimulation()">
+                        <input type="range" id="sliderSound" min="0.05" max="2.50" step="0.01" value="0.08">
                         <div class="flex justify-between text-[15px] text-muted"><span>Hening</span><span>Ramai</span></div>
                     </div>
 
@@ -386,7 +125,7 @@
                             <label for="sliderCO2" class="font-medium">CO₂</label>
                             <span id="valCO2" class="num font-semibold">400 ppm</span>
                         </div>
-                        <input type="range" id="sliderCO2" min="350" max="1500" step="10" value="400" oninput="updateSimulation()">
+                        <input type="range" id="sliderCO2" min="350" max="1500" step="10" value="400">
                     </div>
 
                     <!-- Laju CO2 -->
@@ -395,14 +134,14 @@
                             <label for="sliderSlope" class="font-medium">Laju perubahan CO₂</label>
                             <span id="valSlope" class="num font-semibold">0,0</span>
                         </div>
-                        <input type="range" id="sliderSlope" min="-1.0" max="3.0" step="0.1" value="0.0" oninput="updateSimulation()">
+                        <input type="range" id="sliderSlope" min="-1.0" max="3.0" step="0.1" value="0.0">
                         <div class="flex justify-between text-[15px] text-muted"><span>Turun</span><span>Naik cepat</span></div>
                     </div>
 
                     <!-- PIR -->
                     <div class="flex items-center justify-between gap-3 pt-4 border-t border-rule">
                         <div id="pirLabel" class="font-medium">Gerakan</div>
-                        <button id="btnPIR" onclick="togglePIR()" role="switch" aria-checked="false" aria-labelledby="pirLabel" class="switch"></button>
+                        <button id="btnPIR" role="switch" aria-checked="false" aria-labelledby="pirLabel" class="switch"></button>
                     </div>
                 </section>
             </aside>
@@ -653,522 +392,12 @@
         </div>
     </div>
 
-    <!-- LOGIKA APLIKASI -->
-    <script>
-        // State aplikasi
-        let currentModel = 'LDA'; // 'LDA' (16 sensor) atau 'SVM' (12 sensor, tanpa cahaya)
-        let pirActive = false;
-        let activePresetLevel = 0;
-        let debounceTimer = null;
-        let activeRequestId = 0;
-
-        // Backend ML (Flask di Vercel). Ganti di satu tempat ini bila domain berubah.
-        // URL juga bisa dioverride lewat query: index.html?api=https://domain-backend
-        const API_QUERY = new URLSearchParams(window.location.search).get('api');
-        const API_BASE_URL = API_QUERY
-            ? API_QUERY.replace(/\/+$/, '')
-            : 'https://smart-building-wine.vercel.app';
-        const API_TIMEOUT_MS = 6000;
-        let apiOnline = false;
-
-        const sliderTemp  = document.getElementById('sliderTemp');
-        const sliderLight = document.getElementById('sliderLight');
-        const sliderSound = document.getElementById('sliderSound');
-        const sliderCO2   = document.getElementById('sliderCO2');
-        const sliderSlope = document.getElementById('sliderSlope');
-
-        const valTemp  = document.getElementById('valTemp');
-        const valLight = document.getElementById('valLight');
-        const valSound = document.getElementById('valSound');
-        const valCO2   = document.getElementById('valCO2');
-        const valSlope = document.getElementById('valSlope');
-
-        // Format angka Indonesia (koma desimal)
-        const fmt = (n, d) => n.toFixed(d).replace('.', ',');
-
-        // Preset (dikalibrasi ke pola UCI 864)
-        const PRESETS = {
-            0: {
-                temp: 25.3, light: 0, sound: 0.07, co2: 355, slope: 0.0, pir: false,
-                sensors: {
-                    S1_Temp: 25.31, S2_Temp: 25.31, S3_Temp: 24.88, S4_Temp: 25.69,
-                    S5_CO2: 355, S5_CO2_Slope: 0.0,
-                    S1_Sound: 0.07, S2_Sound: 0.05, S3_Sound: 0.06, S4_Sound: 0.09,
-                    S6_PIR: 0, S7_PIR: 0,
-                    S1_Light: 0, S2_Light: 0, S3_Light: 0, S4_Light: 0
-                }
-            },
-            1: {
-                temp: 25.9, light: 65, sound: 0.14, co2: 570, slope: -0.4, pir: false,
-                sensors: {
-                    S1_Temp: 25.94, S2_Temp: 25.81, S3_Temp: 25.63, S4_Temp: 26.25,
-                    S5_CO2: 570, S5_CO2_Slope: -0.41,
-                    S1_Sound: 0.30, S2_Sound: 0.10, S3_Sound: 0.10, S4_Sound: 0.08,
-                    S6_PIR: 0, S7_PIR: 0,
-                    S1_Light: 120, S2_Light: 33, S3_Light: 68, S4_Light: 43
-                }
-            },
-            2: {
-                temp: 26.0, light: 85, sound: 0.38, co2: 630, slope: 2.2, pir: false,
-                sensors: {
-                    S1_Temp: 26.13, S2_Temp: 25.81, S3_Temp: 25.63, S4_Temp: 26.31,
-                    S5_CO2: 630, S5_CO2_Slope: 2.20,
-                    S1_Sound: 0.69, S2_Sound: 0.49, S3_Sound: 0.08, S4_Sound: 0.24,
-                    S6_PIR: 0, S7_PIR: 0,
-                    S1_Light: 118, S2_Light: 24, S3_Light: 192, S4_Light: 14
-                }
-            },
-            3: {
-                temp: 26.2, light: 145, sound: 0.29, co2: 1050, slope: 2.1, pir: true,
-                sensors: {
-                    S1_Temp: 26.25, S2_Temp: 26.38, S3_Temp: 25.94, S4_Temp: 26.38,
-                    S5_CO2: 1050, S5_CO2_Slope: 2.12,
-                    S1_Sound: 0.37, S2_Sound: 0.21, S3_Sound: 0.45, S4_Sound: 0.11,
-                    S6_PIR: 1, S7_PIR: 1,
-                    S1_Light: 150, S2_Light: 235, S3_Light: 187, S4_Light: 10
-                }
-            }
-        };
-
-        // Ganti model ML
-        function setModel(model) {
-            currentModel = model;
-            document.getElementById('btnModelLDA').setAttribute('aria-checked', model === 'LDA');
-            document.getElementById('btnModelSVM').setAttribute('aria-checked', model === 'SVM');
-
-            sliderLight.disabled = model === 'SVM';
-            document.getElementById('lightDisabledNotice').classList.toggle('hidden', model !== 'SVM');
-
-            if (apiOnline) {
-                setApiStatus('live', `Model Live API (${model})`);
-            }
-            updateSimulation(true);
-        }
-
-        // Saklar PIR
-        function togglePIR() {
-            pirActive = !pirActive;
-            activePresetLevel = null;
-            updatePIRButtonUI();
-            highlightPreset(null);
-            updateSimulation(true);
-        }
-
-        function updatePIRButtonUI() {
-            document.getElementById('btnPIR').setAttribute('aria-checked', pirActive);
-        }
-
-        // Terapkan preset
-        function applyPreset(level, silent = false) {
-            const p = PRESETS[level];
-            sliderTemp.value  = p.temp;
-            sliderLight.value = p.light;
-            sliderSound.value = p.sound;
-            sliderCO2.value   = p.co2;
-            sliderSlope.value = p.slope;
-            pirActive = p.pir;
-            activePresetLevel = level;
-
-            updatePIRButtonUI();
-            highlightPreset(level);
-            if (!silent) updateSimulation(true);
-        }
-
-        // Tandai preset aktif (null = tidak ada)
-        function highlightPreset(level) {
-            document.querySelectorAll('.preset-btn').forEach((btn, idx) => {
-                btn.setAttribute('aria-pressed', idx === level);
-            });
-        }
-
-        // Geser slider manual = preset tidak berlaku lagi
-        document.querySelectorAll('input[type="range"]').forEach(slider => {
-            slider.addEventListener('input', () => {
-                activePresetLevel = null;
-                highlightPreset(null);
-            });
-        });
-
-        // Isi warna track slider sesuai nilainya
-        function paintSlider(el) {
-            const pct = (el.value - el.min) / (el.max - el.min) * 100;
-            el.style.setProperty('--p', pct + '%');
-        }
-
-        // Heuristik lokal: fallback saat API model tidak terhubung.
-        // Bukan model .joblib; hasilnya ditandai di UI.
-        function predictOccupancy(temp, light, sound, co2, slope, pir, model) {
-            const nTemp  = Math.max(0, Math.min(1, (temp - 24.2) / 3.2));
-            const nLight = Math.max(0, Math.min(1, light / 230));
-            const nSound = Math.max(0, Math.min(1, (sound - 0.08) / 1.9));
-            const nCO2   = Math.max(0, Math.min(1, (co2 - 400) / 950));
-            const nSlope = Math.max(0, Math.min(1, (slope + 0.3) / 2.8));
-            const nPIR   = pir ? 1 : 0;
-
-            let score = 0;
-            let contributions = [];
-            if (model === 'LDA') {
-                // Dengan sensor cahaya (16 sensor): cahaya & CO2 paling berbobot
-                const wLight = nLight * 0.36;
-                const wCO2   = nCO2   * 0.25;
-                const wSlope = nSlope * 0.13;
-                const wSound = nSound * 0.12;
-                const wPIR   = nPIR   * 0.08;
-                const wTemp  = nTemp  * 0.06;
-
-                score = wLight + wCO2 + wSlope + wSound + wPIR + wTemp;
-                contributions = [
-                    { name: 'Cahaya', val: wLight }, { name: 'CO₂', val: wCO2 }, { name: 'Laju CO₂', val: wSlope },
-                    { name: 'Suara', val: wSound }, { name: 'PIR', val: wPIR }, { name: 'Suhu', val: wTemp }
-                ];
-            } else {
-                // SVM RBF tanpa sensor cahaya (12 sensor)
-                const wCO2   = nCO2   * 0.38;
-                const wSlope = nSlope * 0.20;
-                const wSound = nSound * 0.19;
-                const wPIR   = nPIR   * 0.13;
-                const wTemp  = nTemp  * 0.10;
-
-                score = wCO2 + wSlope + wSound + wPIR + wTemp;
-                contributions = [
-                    { name: 'CO₂', val: wCO2 }, { name: 'Laju CO₂', val: wSlope }, { name: 'Suara', val: wSound },
-                    { name: 'PIR', val: wPIR }, { name: 'Suhu', val: wTemp }
-                ];
-            }
-
-            // Skor kontinu (0..1) -> kelas okupansi (0, 1, 2, 3)
-            // Ambang dikalibrasi ulang agar keempat preset UCI 864 jatuh di kelas yang benar.
-            let count = 0;
-            let distanceToBoundary = 0;
-
-            if (score < 0.09) {
-                count = 0;
-                distanceToBoundary = (0.09 - score) / 0.09;
-            } else if (score < 0.24) {
-                count = 1;
-                distanceToBoundary = 1 - Math.abs(score - 0.165) / 0.075;
-            } else if (score < 0.50) {
-                count = 2;
-                distanceToBoundary = 1 - Math.abs(score - 0.37) / 0.13;
-            } else {
-                count = 3;
-                distanceToBoundary = Math.min(1, (score - 0.50) / 0.20);
-            }
-
-            // Keyakinan berdasarkan akurasi model & jarak ke batas kelas
-            const baseConf = model === 'LDA' ? 88 : 79;
-            const maxBonus = model === 'LDA' ? 11.4 : 15.2;
-            const confidence = Math.min(99.4, Math.max(68.0, baseConf + (distanceToBoundary * maxBonus)));
-
-            contributions.sort((a, b) => b.val - a.val);
-
-            return { count, confidence, topFeatures: contributions.slice(0, 3) };
-        }
-
-        // ---- API model ML ----
-        function readSliderValues() {
-            return {
-                temp: parseFloat(sliderTemp.value),
-                light: parseFloat(sliderLight.value),
-                sound: parseFloat(sliderSound.value),
-                co2: parseFloat(sliderCO2.value),
-                slope: parseFloat(sliderSlope.value)
-            };
-        }
-
-        function setApiStatus(state, text) {
-            const badge = document.getElementById('apiStatus');
-            badge.dataset.state = state;
-            document.getElementById('apiStatusText').textContent = text;
-        }
-
-        function showApiNotice(show) {
-            const notice = document.getElementById('apiNotice');
-            notice.classList.toggle('hidden', !show);
-            if (show) {
-                notice.textContent = 'API model tidak terhubung. Angka di bawah berasal dari heuristik lokal, bukan prediksi model .joblib.';
-            }
-        }
-
-        function setResultSource(kind) {
-            document.getElementById('resultSource').textContent = kind === 'api'
-                ? `Flask API · ${currentModel}`
-                : 'Heuristik lokal';
-        }
-
-        async function requestJson(path, options = {}) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-            try {
-                const response = await fetch(API_BASE_URL + path, {
-                    cache: 'no-store',
-                    ...options,
-                    signal: controller.signal
-                });
-                const data = await response.json().catch(() => null);
-                if (!response.ok) {
-                    throw new Error(data && data.error ? data.error : `HTTP ${response.status}`);
-                }
-                return data;
-            } finally {
-                clearTimeout(timer);
-            }
-        }
-
-        async function checkApiHealth() {
-            setApiStatus('checking', 'Memeriksa API model…');
-            try {
-                const data = await requestJson('/health');
-                apiOnline = Boolean(data && data.status === 'ok');
-            } catch (error) {
-                apiOnline = false;
-                console.warn('Health check API gagal:', error);
-            }
-
-            if (apiOnline) {
-                setApiStatus('live', `Model Live API (${currentModel})`);
-                showApiNotice(false);
-            } else {
-                setApiStatus('offline', 'API offline — heuristik lokal');
-                showApiNotice(true);
-            }
-            return apiOnline;
-        }
-
-        function buildApiPayload() {
-            const payload = {
-                model: currentModel,
-                ...readSliderValues(),
-                pir: Boolean(pirActive)
-            };
-            if (activePresetLevel !== null && PRESETS[activePresetLevel]) {
-                Object.assign(payload, PRESETS[activePresetLevel].sensors);
-            }
-            return payload;
-        }
-
-        function normalizeApiResult(data) {
-            const probabilities = data.probabilities
-                ? Object.keys(data.probabilities)
-                    .map(key => ({ count: Number(key), value: Number(data.probabilities[key]) }))
-                    .sort((a, b) => a.count - b.count)
-                : [];
-            return {
-                count: Math.max(0, Math.min(3, Number(data.count))),
-                confidence: Number(data.confidence),
-                topFeatures: Array.isArray(data.topFeatures) ? data.topFeatures : [],
-                probabilities
-            };
-        }
-
-        async function evaluatePrediction() {
-            const requestId = ++activeRequestId;
-            const values = readSliderValues();
-            let result = null;
-
-            if (apiOnline) {
-                try {
-                    const data = await requestJson('/predict', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(buildApiPayload())
-                    });
-                    if (requestId !== activeRequestId) return;
-                    result = normalizeApiResult(data);
-                    setResultSource('api');
-                } catch (error) {
-                    if (requestId !== activeRequestId) return;
-                    apiOnline = false;
-                    setApiStatus('offline', 'API offline — heuristik lokal');
-                    showApiNotice(true);
-                    console.warn('Prediksi API gagal:', error);
-                }
-            }
-
-            if (!result) {
-                result = predictOccupancy(
-                    values.temp, values.light, values.sound,
-                    values.co2, values.slope, pirActive, currentModel
-                );
-                result.probabilities = [];
-                setResultSource('local');
-            }
-
-            renderResult(result);
-            updateRoomAndActuators(result.count);
-        }
-
-        function renderResult(result) {
-            document.getElementById('valConfidence').textContent = `${fmt(result.confidence, 1)}%`;
-            document.getElementById('barConfidence').style.width = `${Math.max(0, Math.min(100, result.confidence))}%`;
-
-            const features = result.topFeatures || [];
-            const maxValue = Math.max(...features.map(f => Number(f.val) || 0), 0.0001);
-            document.getElementById('featureContributions').innerHTML = features.map(f => {
-                const pct = Math.round((Number(f.val) || 0) / maxValue * 100);
-                const label = Math.round((Number(f.val) || 0) * 100);
-                return `
-                <div class="grid grid-cols-[84px_1fr_40px] items-center gap-2 text-base">
-                    <span>${f.name}</span>
-                    <div class="bar"><span class="bg-muted" style="width:${pct}%"></span></div>
-                    <span class="num text-right text-muted">${label}%</span>
-                </div>`;
-            }).join('');
-
-            const probabilityBlock = document.getElementById('probabilityBlock');
-            const rows = result.probabilities || [];
-            probabilityBlock.classList.toggle('hidden', rows.length === 0);
-            document.getElementById('probabilityRows').innerHTML = rows.map(row => {
-                const pct = Math.max(0, Math.min(100, row.value * 100));
-                return `
-                <div class="grid grid-cols-[64px_1fr_52px] items-center gap-2 text-[15px]">
-                    <span>${row.count} orang</span>
-                    <div class="bar"><span class="bg-cool" style="width:${pct}%"></span></div>
-                    <span class="num text-right text-muted">${fmt(pct, 1)}%</span>
-                </div>`;
-            }).join('');
-        }
-
-        // Loop update utama
-        function updateSimulation(immediate = false) {
-            const values = readSliderValues();
-            [sliderTemp, sliderLight, sliderSound, sliderCO2, sliderSlope].forEach(paintSlider);
-
-            valTemp.textContent  = `${fmt(values.temp, 1)} °C`;
-            valLight.textContent = currentModel === 'LDA' ? `${values.light} lux` : 'Tidak dipakai';
-            valSound.textContent = fmt(values.sound, 2);
-            valCO2.textContent   = `${values.co2} ppm`;
-            valSlope.textContent = `${values.slope > 0 ? '+' : ''}${fmt(values.slope, 1)}`;
-
-            // Layar dinding & LED sensor
-            document.getElementById('svgWallTemp').textContent = `${fmt(values.temp, 1)} °C`;
-            document.getElementById('svgWallCO2').textContent  = `CO₂ ${values.co2} ppm`;
-
-            document.getElementById('pirLed').setAttribute('fill', pirActive ? '#EF4444' : '#56647A');
-            document.getElementById('pirPulseRing').setAttribute('opacity', pirActive ? '0.6' : '0');
-
-            const co2High = values.co2 > 1000;
-            document.getElementById('co2Led').setAttribute('fill', co2High ? '#F59E0B' : '#22C55E');
-            document.getElementById('co2PulseRing').setAttribute('fill', co2High ? '#F59E0B' : '#22C55E');
-
-            clearTimeout(debounceTimer);
-            if (immediate) {
-                evaluatePrediction();
-            } else {
-                debounceTimer = setTimeout(evaluatePrediction, 180);
-            }
-        }
-
-        function updateRoomAndActuators(occ) {
-            const avatars = ['avatar1', 'avatar2', 'avatar3'].map(id => document.getElementById(id));
-            const screens = ['screen1', 'screen2', 'screen3'].map(id => document.getElementById(id));
-
-            avatars.forEach((av, idx) => {
-                const on = idx < occ;
-                av.classList.toggle('avatar-visible', on);
-                av.classList.toggle('avatar-hidden', !on);
-                screens[idx].setAttribute('fill', on ? '#A9D2F2' : '#2A3548');
-            });
-
-            const scenarios = {
-                0: {
-                    darkness: 0.45, warm: 0,
-                    l1Bulb: '#56647A', l1Cone: 0,
-                    l2Bulb: '#56647A', l2Cone: 0,
-                    acText: 'OFF', acLed: '#6B7789', acAirOp: 0, windSpeed: '2.5s',
-                    ventBadge: false,
-                    actLight: 'Mati', actLightSub: '',
-                    actAC: 'Standby', actACSub: '',
-                    power: 0.2
-                },
-                1: {
-                    darkness: 0.2, warm: 0.05,
-                    l1Bulb: '#FDE68A', l1Cone: 0.75,
-                    l2Bulb: '#56647A', l2Cone: 0,
-                    acText: '26°C', acLed: '#7CC4F5', acAirOp: 0.45, windSpeed: '2.2s',
-                    ventBadge: false,
-                    actLight: '50%', actLightSub: 'Zona meja 1',
-                    actAC: '26 °C', actACSub: 'Kipas pelan',
-                    power: 1.3
-                },
-                2: {
-                    darkness: 0.07, warm: 0.08,
-                    l1Bulb: '#FEF08A', l1Cone: 0.85,
-                    l2Bulb: '#FEF08A', l2Cone: 0.75,
-                    acText: '24°C', acLed: '#38BDF8', acAirOp: 0.75, windSpeed: '1.3s',
-                    ventBadge: false,
-                    actLight: '80%', actLightSub: 'Semua zona',
-                    actAC: '24 °C', actACSub: 'Kipas sedang',
-                    power: 2.0
-                },
-                3: {
-                    darkness: 0, warm: 0.11,
-                    l1Bulb: '#FEF9C3', l1Cone: 1.0,
-                    l2Bulb: '#FEF9C3', l2Cone: 1.0,
-                    acText: '21°C', acLed: '#0EA5E9', acAirOp: 1.0, windSpeed: '0.7s',
-                    ventBadge: true,
-                    actLight: '100%', actLightSub: 'Semua zona',
-                    actAC: '21 °C', actACSub: 'Kipas kencang',
-                    power: 2.9
-                }
-            };
-
-            const s = scenarios[occ];
-
-            // Ruangan
-            document.getElementById('roomDarknessOverlay').setAttribute('opacity', s.darkness);
-            document.getElementById('roomWarmOverlay').setAttribute('opacity', s.warm);
-            document.getElementById('lamp1Bulb').setAttribute('fill', s.l1Bulb);
-            document.getElementById('lamp2Bulb').setAttribute('fill', s.l2Bulb);
-            document.getElementById('lamp1Cone').setAttribute('opacity', s.l1Cone);
-            document.getElementById('lamp2Cone').setAttribute('opacity', s.l2Cone);
-
-            const acTemp = document.getElementById('svgAcTemp');
-            acTemp.textContent = s.acText;
-            acTemp.setAttribute('fill', occ === 0 ? '#6B7789' : '#7CC4F5');
-            document.getElementById('svgAcLed').setAttribute('fill', s.acLed);
-            const airflow = document.getElementById('acAirflowGroup');
-            airflow.setAttribute('opacity', s.acAirOp);
-            airflow.style.setProperty('--wind-speed', s.windSpeed);
-
-            const vent = document.getElementById('co2VentBadge');
-            vent.classList.toggle('hidden', !s.ventBadge);
-            vent.classList.toggle('inline-flex', s.ventBadge);
-
-            // Hasil prediksi
-            document.getElementById('predCount').textContent = occ;
-            document.querySelectorAll('#predSeats .seat').forEach((seat, idx) => {
-                seat.classList.toggle('on', idx < occ);
-            });
-
-            // Aktuator
-            document.getElementById('actLightVal').textContent = s.actLight;
-            document.getElementById('actLightSub').textContent = s.actLightSub;
-            document.getElementById('actLightIcon').classList.toggle('lamp-on', occ > 0);
-            document.getElementById('actAcVal').textContent = s.actAC;
-            document.getElementById('actAcSub').textContent = s.actACSub;
-            document.getElementById('actAcIcon').classList.toggle('cool-on', occ > 0);
-
-            const powerFormatted = `${fmt(s.power, 1)} kW`;
-            document.getElementById('actPowerVal').textContent = powerFormatted;
-
-            // Penghematan dibanding selalu menyala (2,9 kW)
-            const maxPower = 2.9;
-            const savingsPct = ((maxPower - s.power) / maxPower) * 100;
-            const loadPct = (s.power / maxPower) * 100;
-
-            const saveEl = document.getElementById('energySavePct');
-            saveEl.textContent = `${fmt(savingsPct, 1)}%`;
-            saveEl.classList.toggle('text-save', savingsPct > 0);
-            saveEl.classList.toggle('text-muted', savingsPct <= 0);
-            document.getElementById('powerProgressBar').style.width = `${loadPct}%`;
-        }
-
-        window.addEventListener('DOMContentLoaded', async () => {
-            applyPreset(0, true);
-            await checkApiHealth();
-            updateSimulation(true);
-        });
-    </script>
+    <!-- LOGIKA APLIKASI (modul klasik, dimuat berurutan, tanpa build step) -->
+    <script defer src="assets/js/config.js"></script>
+    <script defer src="assets/js/presets.js"></script>
+    <script defer src="assets/js/heuristic.js"></script>
+    <script defer src="assets/js/api.js"></script>
+    <script defer src="assets/js/ui.js"></script>
+    <script defer src="assets/js/app.js"></script>
 </body>
 </html>

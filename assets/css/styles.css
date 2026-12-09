@@ -1,0 +1,261 @@
+/* Smart Building Occupancy Simulator — tampilan halaman */
+
+/*
+ * Palet
+ *   paper  #D3DAE3  latar halaman (abu kebiruan, seperti kertas denah)
+ *   ink    #18212C  teks utama & elemen yang bisa diklik
+ *   muted  #46525F  teks pendukung
+ *   rule   #AEB9C6  garis pemisah
+ *   lamp   kuning hangat, hanya untuk lampu
+ *   cool   biru dingin, hanya untuk AC
+ *   save   hijau, hanya untuk penghematan energi
+ */
+:root {
+    --paper: #D3DAE3;
+    --surface: #EDF1F5;
+    --ink: #18212C;
+    --muted: #46525F;
+    --rule: #AEB9C6;
+    --lamp: #C98A0B;
+    --lamp-soft: #FBEFD3;
+    --cool: #2F7FC9;
+    --cool-soft: #E1EEF9;
+    --save: #2D8A5B;
+}
+
+body {
+    font-family: 'Barlow', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+.display { font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif; }
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+    outline: 2px solid var(--cool);
+    outline-offset: 2px;
+}
+
+/* Judul bagian */
+.section-title {
+    font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+    font-weight: 600;
+    font-size: 21px;
+    line-height: 1.2;
+}
+
+/* Status koneksi API model */
+.api-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+.api-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rule);
+    flex-shrink: 0;
+}
+.api-status[data-state="live"] {
+    border-color: #8CC7A6;
+    background: #E6F4EC;
+    color: #1F6B47;
+}
+.api-status[data-state="live"] .api-dot { background: var(--save); }
+.api-status[data-state="offline"] {
+    border-color: #D9B36A;
+    background: #FBF1DC;
+    color: #7A5410;
+}
+.api-status[data-state="offline"] .api-dot { background: var(--lamp); }
+
+/* Pemberitahuan saat hasil bukan dari model */
+.notice {
+    border: 1px solid #D9B36A;
+    background: #FBF1DC;
+    color: #5C4210;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+/* Pilihan model (segmented control) */
+.model-option {
+    text-align: left;
+    padding: 8px 14px;
+    border-radius: 6px;
+    color: var(--ink);
+    transition: background-color .15s ease, color .15s ease;
+}
+.model-option:hover { background: var(--surface); }
+.model-option .model-meta { color: var(--muted); }
+.model-option[aria-checked="true"] { background: var(--ink); color: #fff; }
+.model-option[aria-checked="true"] .model-meta { color: #B9C3CF; }
+
+/* Tombol skenario */
+.preset-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.25;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.preset-btn:hover { border-color: var(--ink); }
+.preset-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Penanda kursi: kotak terisi = kursi dipakai */
+.seats { display: inline-flex; gap: 3px; }
+.seat {
+    width: 11px; height: 11px;
+    border-radius: 2px;
+    border: 1.5px solid currentColor;
+    opacity: .45;
+}
+.seat.on { background: currentColor; opacity: 1; }
+
+/* Slider */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--ink) var(--p, 0%), var(--rule) var(--p, 0%));
+    outline-offset: 6px;
+    cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    cursor: pointer;
+}
+input[type="range"]:disabled { cursor: not-allowed; opacity: .4; }
+input[type="range"]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
+
+/* Saklar PIR */
+.switch {
+    position: relative;
+    width: 40px; height: 22px;
+    border-radius: 11px;
+    background: var(--rule);
+    transition: background-color .15s ease;
+    flex-shrink: 0;
+}
+.switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .15s ease;
+}
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+/* Bar tipis (keyakinan, faktor, beban daya) */
+.bar { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 2px; transition: width .4s ease; }
+
+/* Baris aktuator */
+.act-icon {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--paper);
+    color: var(--muted);
+    transition: background-color .3s ease, color .3s ease;
+    flex-shrink: 0;
+}
+.act-icon svg { width: 18px; height: 18px; }
+.act-icon.lamp-on { background: var(--lamp-soft); color: var(--lamp); }
+.act-icon.cool-on { background: var(--cool-soft); color: var(--cool); }
+
+/* ---- Animasi di dalam ruangan ---- */
+@keyframes acFlow {
+    0%   { stroke-dashoffset: 40; opacity: 0; }
+    30%  { opacity: .85; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.ac-wind-line {
+    stroke-dasharray: 10 26;
+    animation: acFlow var(--wind-speed, 2s) linear infinite;
+}
+
+@keyframes sensorPulse {
+    0%, 100% { transform: scale(1); opacity: .9; }
+    50%      { transform: scale(1.6); opacity: 0; }
+}
+.sensor-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sensorPulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+
+.svg-smooth { transition: all .5s cubic-bezier(.4, 0, .2, 1); }
+
+.avatar-group {
+    transition: opacity .45s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1);
+    transform-box: fill-box;
+    transform-origin: bottom center;
+}
+.avatar-hidden { opacity: 0; transform: translateY(14px) scale(.92); pointer-events: none; }
+.avatar-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Tata letak: input | ruangan | hasil */
+.layout {
+    display: grid;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "room" "result" "input";
+}
+@media (min-width: 1024px) {
+    .layout {
+        grid-template-columns: 330px minmax(0, 1fr);
+        grid-template-areas: "input room" "input result";
+        align-items: start;
+    }
+}
+@media (min-width: 1280px) {
+    .layout {
+        grid-template-columns: 320px minmax(0, 1fr) 350px;
+        grid-template-areas: "input room result";
+    }
+}
+.area-input  { grid-area: input; }
+.area-room   { grid-area: room; }
+.area-result { grid-area: result; }

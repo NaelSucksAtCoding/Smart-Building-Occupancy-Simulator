@@ -27,18 +27,18 @@ Tidak perlu internet, server, Live Server, maupun instalasi apa pun.
 Semua tampilan dan logika ada di `index.html`:
 
 - **Teks & struktur**: HTML di dalam `<body>`
-- **Warna, ukuran, jarak**: class Tailwind (misalnya `text-teal-300`, `mt-4`). Class apa pun langsung jalan, tanpa build.
+- **Warna, ukuran, jarak**: class Tailwind (misalnya `text-muted`, `mt-4`). Class apa pun langsung jalan, tanpa build. Warna tema (`paper`, `ink`, `muted`, `rule`, `lamp`, `cool`, `save`) didefinisikan di `tailwind.config` dan variabel CSS di `<head>`.
 - **Animasi & gaya kustom**: blok `<style>` di `<head>`
 - **Logika simulasi**: blok `<script>` di akhir file (`PRESETS`, `predictOccupancy`, `scenarios`)
 
-Folder `assets/` berisi Tailwind dan font Inter versi lokal. Isinya tidak perlu diedit.
+Folder `assets/` berisi Tailwind dan font Barlow versi lokal. Isinya tidak perlu diedit.
 
 ## Struktur
 
 ```
 index.html                 halaman simulator (HTML, CSS, JavaScript)
 assets/js/tailwindcss.js   Tailwind CSS v3.4.17 versi browser (lokal)
-assets/fonts/inter.css     font Inter (lisensi SIL OFL, lihat OFL-Inter.txt)
+assets/fonts/barlow.css    font Barlow & Barlow Semi Condensed (lisensi SIL OFL, lihat OFL-Barlow.txt)
 ```
 
 ## Alur branch

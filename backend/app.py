@@ -26,10 +26,26 @@ MODELS = {
 app = Flask(__name__)
 
 
+def allowed_origins():
+    """Origin frontend yang boleh memanggil API."""
+    configured = os.environ.get("CORS_ALLOWED_ORIGINS", "")
+    if configured:
+        return {origin.strip() for origin in configured.split(",") if origin.strip()}
+    return {
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    }
+
+
 @app.after_request
 def add_cors_headers(response):
-    """Izinkan akses cross-origin (GitHub Pages / localhost)."""
-    response.headers["Access-Control-Allow-Origin"] = "*"
+    """Izinkan GitHub Pages production dan localhost development yang dikonfigurasi."""
+    origin = request.headers.get("Origin")
+    if origin and origin in allowed_origins():
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return response

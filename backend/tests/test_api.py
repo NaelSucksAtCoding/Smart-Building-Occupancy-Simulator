@@ -108,9 +108,25 @@ def test_predict_accepts_representative_individual_sensor_values(client):
     assert_prediction_response(response, "LDA")
 
 
-def test_cors_preflight(client):
-    response = client.open("/predict", method="OPTIONS")
+def test_cors_preflight_allows_configured_origin(client, monkeypatch):
+    origin = "https://naelsucksatcoding.github.io"
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", origin)
+
+    response = client.open("/predict", method="OPTIONS", headers={"Origin": origin})
 
     assert response.status_code == 204
-    assert response.headers["Access-Control-Allow-Origin"] == "*"
+    assert response.headers["Access-Control-Allow-Origin"] == origin
     assert "POST" in response.headers["Access-Control-Allow-Methods"]
+
+
+def test_cors_preflight_rejects_unconfigured_origin(client, monkeypatch):
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://naelsucksatcoding.github.io")
+
+    response = client.open(
+        "/predict",
+        method="OPTIONS",
+        headers={"Origin": "https://untrusted.example"},
+    )
+
+    assert response.status_code == 204
+    assert "Access-Control-Allow-Origin" not in response.headers

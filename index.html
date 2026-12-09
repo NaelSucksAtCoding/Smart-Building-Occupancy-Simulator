@@ -286,15 +286,15 @@
                         </button>
                         <button onclick="applyPreset(1)" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat"></span><span class="seat"></span></span>
-                            <span>1 orang, kerja tenang</span>
+                            <span>1 orang</span>
                         </button>
                         <button onclick="applyPreset(2)" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat on"></span><span class="seat"></span></span>
-                            <span>2 orang, diskusi</span>
+                            <span>2 orang</span>
                         </button>
                         <button onclick="applyPreset(3)" class="preset-btn" aria-pressed="false">
                             <span class="seats" aria-hidden="true"><span class="seat on"></span><span class="seat on"></span><span class="seat on"></span></span>
-                            <span>3 orang, rapat</span>
+                            <span>3 orang</span>
                         </button>
                     </div>
                 </section>
@@ -305,7 +305,7 @@
                     <!-- Suhu -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-baseline">
-                            <label for="sliderTemp" class="font-medium">Suhu <span class="text-muted text-[15px] font-normal">S1–S4</span></label>
+                            <label for="sliderTemp" class="font-medium">Suhu</label>
                             <span id="valTemp" class="num font-semibold">24,9 °C</span>
                         </div>
                         <input type="range" id="sliderTemp" min="23.0" max="28.0" step="0.1" value="24.9" oninput="updateSimulation()">
@@ -314,7 +314,7 @@
                     <!-- Cahaya -->
                     <div id="lightControlContainer" class="space-y-2">
                         <div class="flex justify-between items-baseline">
-                            <label for="sliderLight" class="font-medium">Cahaya <span class="text-muted text-[15px] font-normal">S1–S4</span></label>
+                            <label for="sliderLight" class="font-medium">Cahaya</label>
                             <span id="valLight" class="num font-semibold">0 lux</span>
                         </div>
                         <input type="range" id="sliderLight" min="0" max="250" step="5" value="0" oninput="updateSimulation()">
@@ -324,7 +324,7 @@
                     <!-- Suara -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-baseline">
-                            <label for="sliderSound" class="font-medium">Suara <span class="text-muted text-[15px] font-normal">S1–S4</span></label>
+                            <label for="sliderSound" class="font-medium">Suara</label>
                             <span id="valSound" class="num font-semibold">0,08</span>
                         </div>
                         <input type="range" id="sliderSound" min="0.05" max="2.50" step="0.01" value="0.08" oninput="updateSimulation()">
@@ -334,7 +334,7 @@
                     <!-- CO2 -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-baseline">
-                            <label for="sliderCO2" class="font-medium">CO₂ <span class="text-muted text-[15px] font-normal">S5</span></label>
+                            <label for="sliderCO2" class="font-medium">CO₂</label>
                             <span id="valCO2" class="num font-semibold">400 ppm</span>
                         </div>
                         <input type="range" id="sliderCO2" min="350" max="1500" step="10" value="400" oninput="updateSimulation()">
@@ -343,7 +343,7 @@
                     <!-- Laju CO2 -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-baseline">
-                            <label for="sliderSlope" class="font-medium">Laju perubahan CO₂ <span class="text-muted text-[15px] font-normal">S5</span></label>
+                            <label for="sliderSlope" class="font-medium">Laju perubahan CO₂</label>
                             <span id="valSlope" class="num font-semibold">0,0</span>
                         </div>
                         <input type="range" id="sliderSlope" min="-1.0" max="3.0" step="0.1" value="0.0" oninput="updateSimulation()">
@@ -352,7 +352,7 @@
 
                     <!-- PIR -->
                     <div class="flex items-center justify-between gap-3 pt-4 border-t border-rule">
-                        <div id="pirLabel" class="font-medium">Gerakan <span class="text-muted text-[15px] font-normal">PIR S6, S7</span></div>
+                        <div id="pirLabel" class="font-medium">Gerakan</div>
                         <button id="btnPIR" onclick="togglePIR()" role="switch" aria-checked="false" aria-labelledby="pirLabel" class="switch"></button>
                     </div>
                 </section>
@@ -764,21 +764,22 @@
             }
 
             // Skor kontinu (0..1) -> kelas okupansi (0, 1, 2, 3)
+            // Ambang dikalibrasi ulang agar keempat preset UCI 864 jatuh di kelas yang benar.
             let count = 0;
             let distanceToBoundary = 0;
 
-            if (score < 0.17) {
+            if (score < 0.09) {
                 count = 0;
-                distanceToBoundary = (0.17 - score) / 0.17;
-            } else if (score < 0.43) {
+                distanceToBoundary = (0.09 - score) / 0.09;
+            } else if (score < 0.24) {
                 count = 1;
-                distanceToBoundary = 1 - Math.abs(score - 0.30) / 0.13;
-            } else if (score < 0.69) {
+                distanceToBoundary = 1 - Math.abs(score - 0.165) / 0.075;
+            } else if (score < 0.50) {
                 count = 2;
-                distanceToBoundary = 1 - Math.abs(score - 0.56) / 0.13;
+                distanceToBoundary = 1 - Math.abs(score - 0.37) / 0.13;
             } else {
                 count = 3;
-                distanceToBoundary = Math.min(1, (score - 0.69) / 0.25);
+                distanceToBoundary = Math.min(1, (score - 0.50) / 0.20);
             }
 
             // Keyakinan berdasarkan akurasi model & jarak ke batas kelas
